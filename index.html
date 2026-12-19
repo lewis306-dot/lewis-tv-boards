@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lewis TV Boards</title>
+<style>
+  html, body { margin:0; padding:0; height:100%; background:#000; overflow:hidden; }
+  .frame {
+    position:absolute; inset:0; width:100%; height:100%; border:0;
+    opacity:0; transition:opacity .6s ease; pointer-events:none;
+    background:#000;
+  }
+  .frame.active { opacity:1; pointer-events:auto; }
+  #tag {
+    position:fixed; right:14px; bottom:12px; z-index:10;
+    font-family:system-ui, sans-serif; font-size:15px; color:#fff;
+    background:rgba(0,0,0,.55); padding:5px 12px; border-radius:999px;
+    letter-spacing:.04em;
+  }
+</style>
+</head>
+<body>
+<div id="tag"></div>
+<script>
+  // ===== Edit dwell times (seconds) here =====
+  // Boards that rotate internally (sales, advisor) get enough time for a
+  // full internal cycle before the master rotation moves on.
+  var BOARDS = [
+    { name: "Sales Score Board",        url: "https://lfs-salesdashboard.netlify.app/?key=2233", dwell: 60 },
+    { name: "Service Advisor Scoreboard", url: "https://advisor-scoreboard.netlify.app/?key=2233", dwell: 45 },
+    { name: "Lewis Ford Tech Hours",    url: "https://lfs-techboard.netlify.app/?key=2233",      dwell: 30 },
+    { name: "Lewis CDJR Tech Hours",    url: "https://cdjr-techboard.netlify.app/?key=2233",     dwell: 30 }
+  ];
+  // ===========================================
+
+  var tag = document.getElementById('tag');
+  var frames = BOARDS.map(function (b, i) {
+    var f = document.createElement('iframe');
+    f.src = b.url;
+    f.className = 'frame';
+    f.setAttribute('title', b.name);
+    document.body.appendChild(f);
+    return f;
+  });
+
+  var idx = 0, timer = null;
+  function show(i) {
+    frames.forEach(function (f, j) { f.classList.toggle('active', j === i); });
+    tag.textContent = BOARDS[i].name + "  ·  " + (i + 1) + " / " + BOARDS.length;
+    idx = i;
+    clearTimeout(timer);
+    timer = setTimeout(function () { show((idx + 1) % BOARDS.length); }, BOARDS[idx].dwell * 1000);
+  }
+
+  // Start on a specific board with ?board=0..3 (optional)
+  var start = parseInt(new URLSearchParams(location.search).get('board'), 10);
+  if (isNaN(start) || start < 0 || start >= BOARDS.length) start = 0;
+  show(start);
+
+  // Reload the whole page at 4 AM daily so TVs pick up changes
+  (function () {
+    var now = new Date(); var t = new Date(now);
+    t.setHours(4, 0, 0, 0); if (t <= now) t.setDate(t.getDate() + 1);
+    setTimeout(function () { location.reload(); }, t - now);
+  })();
+</script>
+</body>
+</html>
