@@ -30,7 +30,8 @@
     { name: "Sales Score Board",        url: "https://lfs-salesdashboard.netlify.app/?key=2233", dwell: 60 },
     { name: "Service Advisor Scoreboard", url: "https://advisor-scoreboard.netlify.app/?key=2233", dwell: 45 },
     { name: "Lewis Ford Tech Hours",    url: "https://lfs-techboard.netlify.app/?key=2233",      dwell: 30 },
-    { name: "Lewis CDJR Tech Hours",    url: "https://cdjr-techboard.netlify.app/?key=2233",     dwell: 30 }
+    { name: "Lewis CDJR Tech Hours",    url: "https://cdjr-techboard.netlify.app/?key=2233",     dwell: 30 },
+    { name: "FARM",                     url: "https://lfs-salesdashboard.netlify.app/farm.html?key=2233", dwell: 30 }
   ];
   // ===========================================
 
@@ -53,7 +54,7 @@
     timer = setTimeout(function () { show((idx + 1) % BOARDS.length); }, BOARDS[idx].dwell * 1000);
   }
 
-  // Start on a specific board with ?board=0..3 (optional)
+  // Start on a specific board with ?board=0..4 (optional; 4 = FARM)
   var start = parseInt(new URLSearchParams(location.search).get('board'), 10);
   if (isNaN(start) || start < 0 || start >= BOARDS.length) start = 0;
   show(start);
