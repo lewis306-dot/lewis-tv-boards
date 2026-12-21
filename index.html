@@ -2,70 +2,341 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Lewis TV Boards</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Lewis Automotive Group · TV Boards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@500;600;700&display=swap">
 <style>
-  html, body { margin:0; padding:0; height:100%; background:#000; overflow:hidden; }
-  .frame {
-    position:absolute; inset:0; width:100%; height:100%; border:0;
-    opacity:0; transition:opacity .6s ease; pointer-events:none;
-    background:#000;
-  }
-  .frame.active { opacity:1; pointer-events:auto; }
-  #tag {
-    position:fixed; right:14px; bottom:12px; z-index:10;
-    font-family:system-ui, sans-serif; font-size:15px; color:#fff;
-    background:rgba(0,0,0,.55); padding:5px 12px; border-radius:999px;
-    letter-spacing:.04em;
-  }
+:root{
+  --panel:#0d0d0e; --line:#232326; --line2:#2e2e32; --mute:#8b8b90;
+  --red:#e3262d; --yellow:#f6c21c;
+  --cond:'Barlow Condensed','Arial Narrow','Roboto Condensed',sans-serif;
+  --body:'Barlow','Segoe UI',Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;width:100%;height:100%;background:#000;color:#fff;font-family:var(--body);overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+svg{display:block}
+
+/* ---------- the boards (one live iframe each, kept running) ---------- */
+.frame{position:fixed;left:0;top:0;width:100%;height:100%;border:0;background:#000;
+  opacity:0;pointer-events:none;transition:opacity .6s ease;z-index:1}
+.frame.active{opacity:1;pointer-events:auto}
+.noanim .frame{transition:none!important}
+
+/* ---------- Home button bar shown on every board ---------- */
+#bar{position:fixed;right:14px;bottom:12px;z-index:20;display:flex;align-items:center;
+  background:rgba(0,0,0,.62);border:1px solid rgba(255,255,255,.16);border-radius:999px;
+  padding:4px 14px 4px 4px;font-family:var(--cond);letter-spacing:.04em;opacity:.92}
+#bar:hover{opacity:1}
+#homeBtn{display:flex;align-items:center;background:var(--red);color:#fff;border-radius:999px;
+  padding:6px 15px 6px 11px;font:700 17px var(--cond);letter-spacing:.12em;text-transform:uppercase}
+#homeBtn svg{width:18px;height:18px;margin-right:7px}
+#homeBtn:hover,#homeBtn:focus{background:#ff3b42;outline:none;box-shadow:0 0 0 3px rgba(255,255,255,.55)}
+#bname{margin-left:12px;font:600 17px var(--cond);color:#fff;white-space:nowrap}
+#bstate{margin-left:10px;font:500 15px var(--cond);color:#bbb;white-space:nowrap}
+#bstate.hold{color:var(--yellow)}
+body.home #bar{display:none}
+
+/* ---------- Home: Lewis Automotive Group dashboard view ---------- */
+#home{position:fixed;left:0;top:0;right:0;bottom:0;z-index:5;background:#000;display:none}
+body.home #home{display:block}
+body.home.live .frame{z-index:6;opacity:1;pointer-events:none;transform-origin:0 0}
+#hstage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+
+.hhdr{position:absolute;left:56px;right:56px;top:34px;height:104px;display:flex;align-items:center}
+.brand{border-left:6px solid var(--red);padding-left:16px;line-height:1}
+.brand .sm{font:600 20px var(--cond);letter-spacing:4px;color:#ccc;text-transform:uppercase}
+.brand .lg{font:700 66px var(--cond);letter-spacing:1px;margin-top:6px;text-transform:uppercase;white-space:nowrap}
+.hright{margin-left:auto;display:flex;align-items:center}
+.rot{display:flex;flex-direction:column;align-items:flex-end;margin-right:44px}
+#rotateBtn{display:flex;align-items:center;border:2px solid var(--red);border-radius:999px;padding:11px 24px 11px 18px;
+  font:700 22px var(--cond);letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
+#rotateBtn svg{width:16px;height:16px;margin-right:10px;fill:currentColor}
+#rotateBtn:hover,#rotateBtn:focus{background:var(--red);outline:none}
+.idle{margin-top:9px;font:500 17px var(--body);color:var(--mute);white-space:nowrap}
+.idle b{color:#fff;font-weight:700}
+.clock{text-align:right;line-height:1}
+.clock .t{font:700 52px var(--cond)}
+.clock .t small{font-size:24px;margin-left:4px}
+.clock .d{font:500 18px var(--body);color:#ccc;margin-top:8px}
+
+#grid{position:absolute;left:56px;top:170px;width:1808px;display:flex;flex-wrap:wrap;justify-content:space-between;align-content:flex-start}
+.tile{position:relative;display:block;width:580px;height:399px;margin-bottom:24px;padding:12px;text-align:left;
+  background:var(--panel);border:2px solid var(--line);border-radius:14px}
+.tile:hover{border-color:var(--red);background:#141416}
+.tile:focus{border-color:var(--red);background:#141416;outline:none;box-shadow:0 0 0 4px rgba(227,38,45,.3)}
+.thumb{width:556px;height:313px;border-radius:6px;background:#050506;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.ph{color:#34343a;font:700 26px var(--cond);letter-spacing:2px;text-transform:uppercase;text-align:center;padding:0 20px}
+.meta{display:flex;align-items:center;height:52px;margin-top:10px}
+.num{flex:none;display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;
+  border:3px solid #444;font:700 26px var(--cond);margin-right:14px}
+.tile:hover .num,.tile:focus .num{background:#fff;border-color:#fff;color:#000}
+.txt{min-width:0;flex:1}
+.ttl{font:700 30px var(--cond);line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{font:500 16px var(--body);color:#bbb;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{flex:none;margin-left:12px;font:700 14px var(--cond);letter-spacing:1.5px;padding:5px 10px;border-radius:5px;text-transform:uppercase}
+.chip.sales{background:rgba(227,38,45,.16);color:#ff6b70}
+.chip.service{background:rgba(255,255,255,.08);color:#cfcfd4}
+.hftr{position:absolute;left:56px;right:56px;bottom:26px;height:28px;display:flex;align-items:center;font:500 17px var(--body);color:var(--mute)}
+.hftr b{color:#ddd;font-weight:600}
+.hftr .r{margin-left:auto}
+
+/* phones and upright tablets: a simple scrolling list instead of live previews */
+body:not(.live) #home{overflow-y:auto;-webkit-overflow-scrolling:touch}
+body:not(.live) #hstage{position:static;width:auto;height:auto;transform:none!important;padding:20px 16px 28px}
+body:not(.live) .hhdr{position:static;height:auto;display:block}
+body:not(.live) .brand .sm{font-size:13px;letter-spacing:3px}
+body:not(.live) .brand .lg{font-size:34px;white-space:normal}
+body:not(.live) .hright{margin:18px 0 4px;display:block}
+body:not(.live) .rot{align-items:stretch;margin:0}
+body:not(.live) #rotateBtn{justify-content:center;font-size:19px;padding:12px 18px}
+body:not(.live) .idle{text-align:center;font-size:14px}
+body:not(.live) .clock{display:none}
+body:not(.live) #grid{position:static;width:auto;display:block;margin-top:14px}
+body:not(.live) .tile{width:100%;height:auto;margin-bottom:12px;padding:12px 14px}
+body:not(.live) .thumb{display:none}
+body:not(.live) .meta{margin:0;height:auto}
+body:not(.live) .num{width:38px;height:38px;font-size:22px;border-width:2px}
+body:not(.live) .ttl{font-size:24px;white-space:normal}
+body:not(.live) .sub{font-size:14px;white-space:normal}
+body:not(.live) .hftr{position:static;height:auto;display:block;font-size:13px;margin-top:8px}
+body:not(.live) .hftr .r{display:none}
+@media (max-width:900px){
+  #bar{right:10px;bottom:10px;padding-right:12px}
+  #homeBtn{padding:9px 16px 9px 12px;font-size:18px}
+  #bname{font-size:15px}
+  #bstate{display:none}
+}
 </style>
 </head>
-<body>
-<div id="tag"></div>
+<body class="noanim">
+<div id="home" aria-label="Lewis Automotive Group screens">
+  <div id="hstage">
+    <header class="hhdr">
+      <div class="brand"><div class="sm">Store TV boards</div><div class="lg">Lewis Automotive Group</div></div>
+      <div class="hright">
+        <div class="rot">
+          <button id="rotateBtn" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5v13L14 8z"/></svg>Rotate all screens</button>
+          <div class="idle" id="idleNote"></div>
+        </div>
+        <div class="clock"><div class="t" id="clk"></div><div class="d" id="dt"></div></div>
+      </div>
+    </header>
+    <div id="grid"></div>
+    <div class="hftr"><span>Pick a screen to show it for <b>2 minutes</b>, then all screens rotate.</span><span class="r">Remote: press <b id="keysHint">1–6</b> to open a screen</span></div>
+  </div>
+</div>
+<div id="bar">
+  <button id="homeBtn" type="button" aria-label="Home: all screens"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.8V20h13V9.8"/></svg>Home</button>
+  <span id="bname"></span><span id="bstate"></span>
+</div>
 <script>
-  // ===== Edit dwell times (seconds) here =====
-  // Boards that rotate internally (sales, advisor) get enough time for a
-  // full internal cycle before the master rotation moves on.
+(function () {
+  // ===== Screens: edit names, links and dwell times (seconds) here =====
+  // Home tiles and the rotation both follow this order.
   var BOARDS = [
-    { name: "Sales Score Board",        url: "https://lfs-salesdashboard.netlify.app/?key=2233", dwell: 60 },
-    { name: "Service Advisor Scoreboard", url: "https://advisor-scoreboard.netlify.app/?key=2233", dwell: 45 },
-    { name: "Lewis Ford Tech Hours",    url: "https://lfs-techboard.netlify.app/?key=2233",      dwell: 30 },
-    { name: "Lewis CDJR Tech Hours",    url: "https://cdjr-techboard.netlify.app/?key=2233",     dwell: 30 },
-    { name: "FARM Pre-Owned (CDJR)",    url: "https://lfs-salesdashboard.netlify.app/farm.html?key=2233", dwell: 45 },
-    { name: "Lewis Ford Sales",         url: "https://lfs-salesdashboard.netlify.app/lfs.html?key=2233", dwell: 60 }
+    { name: "Sales Score Board",          sub: "All 3 stores · standings, goals & today",       group: "Sales",   slug: "sales",     url: "https://lfs-salesdashboard.netlify.app/?key=2233",          dwell: 60 },
+    { name: "Lewis Ford Sales",           sub: "Lewis Ford · standings & today's appointments", group: "Sales",   slug: "lfs-sales", url: "https://lfs-salesdashboard.netlify.app/lfs.html?key=2233",  dwell: 60 },
+    { name: "FARM Pre-Owned (CDJR)",      sub: "Lewis CDJR · Farm pre-owned team",              group: "Sales",   slug: "farm",      url: "https://lfs-salesdashboard.netlify.app/farm.html?key=2233", dwell: 45 },
+    { name: "Service Advisor Scoreboard", sub: "All stores · service advisor rankings",         group: "Service", slug: "advisors",  url: "https://advisor-scoreboard.netlify.app/?key=2233",          dwell: 45 },
+    { name: "Lewis Ford Tech Hours",      sub: "Lewis Ford service · technician flagged hours", group: "Service", slug: "lfs-tech",  url: "https://lfs-techboard.netlify.app/?key=2233",               dwell: 30 },
+    { name: "Lewis CDJR Tech Hours",      sub: "Lewis CDJR service · technician flagged hours", group: "Service", slug: "cdjr-tech", url: "https://cdjr-techboard.netlify.app/?key=2233",              dwell: 30 }
   ];
-  // ===========================================
+  var HOLD_SECONDS = 120;   // a screen picked from Home stays up this long, then all screens rotate
+  var IDLE_SECONDS = 120;   // Home left untouched this long goes back to rotating
+  // ======================================================================
+  // Links: plain address = rotate all screens.  #home = the tiles.
+  // #farm (any slug above) = hold that screen for 2 min.  ?board=farm or ?board=2 = start the rotation there.
 
-  var tag = document.getElementById('tag');
-  var frames = BOARDS.map(function (b, i) {
+  var n = BOARDS.length, body = document.body;
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  var frames = [], tiles = [];
+  var mode = '', cur = 0, timer = null, holdUntil = 0, idleUntil = 0, live = false, booted = false;
+
+  // One iframe per board, loaded once and kept running so switching is instant
+  BOARDS.forEach(function (b) {
     var f = document.createElement('iframe');
-    f.src = b.url;
-    f.className = 'frame';
-    f.setAttribute('title', b.name);
-    document.body.appendChild(f);
-    return f;
+    f.className = 'frame'; f.src = b.url; f.title = b.name;
+    body.insertBefore(f, $('home'));
+    frames.push(f);
   });
 
-  var idx = 0, timer = null;
-  function show(i) {
+  // Home tiles
+  BOARDS.forEach(function (b, i) {
+    var t = document.createElement('button');
+    t.type = 'button'; t.className = 'tile';
+    t.setAttribute('aria-label', 'Open ' + b.name);
+    t.innerHTML = '<div class="thumb"><div class="ph">' + esc(b.name) + '</div></div>' +
+      '<div class="meta"><span class="num">' + (i + 1) + '</span><div class="txt"><div class="ttl">' + esc(b.name) +
+      '</div><div class="sub">' + esc(b.sub || '') + '</div></div>' +
+      (b.group ? '<span class="chip ' + esc(b.group.toLowerCase()) + '">' + esc(b.group) + '</span>' : '') + '</div>';
+    t.addEventListener('click', function () { openBoard(i); });
+    $('grid').appendChild(t);
+    tiles.push(t);
+  });
+  $('keysHint').textContent = '1–' + n;
+
+  function settle() {   // turn fades back on after an instant layout switch
+    requestAnimationFrame(function () { requestAnimationFrame(function () { body.classList.remove('noanim'); }); });
+  }
+  function setFrame(i) {
+    cur = i;
     frames.forEach(function (f, j) { f.classList.toggle('active', j === i); });
-    tag.textContent = BOARDS[i].name + "  ·  " + (i + 1) + " / " + BOARDS.length;
-    idx = i;
-    clearTimeout(timer);
-    timer = setTimeout(function () { show((idx + 1) % BOARDS.length); }, BOARDS[idx].dwell * 1000);
+    $('bname').textContent = BOARDS[i].name;
   }
 
-  // Start on a specific board with ?board=0..5 (optional)
-  var start = parseInt(new URLSearchParams(location.search).get('board'), 10);
-  if (isNaN(start) || start < 0 || start >= BOARDS.length) start = 0;
-  show(start);
+  // Normal rotation, starting at board i
+  function rotate(i) {
+    leaveHome();
+    mode = 'rotate'; clearTimeout(timer); setFrame(i);
+    timer = setTimeout(function () { rotate((cur + 1) % n); }, BOARDS[i].dwell * 1000);
+    tick();
+  }
+  // Stay on board i for HOLD_SECONDS, then rotate on from the next board
+  function hold(i) {
+    leaveHome();
+    mode = 'hold'; clearTimeout(timer); setFrame(i);
+    holdUntil = Date.now() + HOLD_SECONDS * 1000;
+    timer = setTimeout(function () { setHash(''); rotate((i + 1) % n); }, HOLD_SECONDS * 1000);
+    tick();
+  }
+  function openBoard(i) {
+    setHash('#' + BOARDS[i].slug, body.classList.contains('home'));   // from Home, Back returns to Home
+    hold(i);
+  }
+  function rotateAll() { setHash(''); rotate(0); }
 
-  // Reload the whole page at 4 AM daily so TVs pick up changes
+  function goHome(push) {
+    if (push) setHash('#home', true);
+    mode = 'home'; clearTimeout(timer);
+    idleUntil = Date.now() + IDLE_SECONDS * 1000;
+    body.classList.add('noanim');
+    body.classList.add('home');
+    layoutHome();
+    try { tiles[cur].focus({ preventScroll: true }); } catch (e) { tiles[cur].focus(); }
+    settle();
+    tick();
+  }
+  function leaveHome() {
+    if (!body.classList.contains('home')) return;
+    body.classList.add('noanim');
+    body.classList.remove('home');
+    resetFrames();
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    settle();
+  }
+
+  // Big landscape screens get live previews; phones get a list
+  function layoutHome() {
+    var W = window.innerWidth, H = window.innerHeight, st = $('hstage');
+    live = W >= 1000 && W >= H * 1.15;
+    body.classList.toggle('live', live);
+    if (!live) { st.style.transform = ''; resetFrames(); return; }
+    var s = Math.min(W / 1920, H / 1080);
+    st.style.transform = 'translate(' + ((W - 1920 * s) / 2) + 'px,' + ((H - 1080 * s) / 2) + 'px) scale(' + s + ')';
+    tiles.forEach(function (t, i) {
+      var r = t.querySelector('.thumb').getBoundingClientRect(), f = frames[i];
+      f.style.left = r.left + 'px'; f.style.top = r.top + 'px';
+      f.style.width = '1920px'; f.style.height = '1080px';
+      f.style.transform = 'scale(' + (r.width / 1920) + ')';
+    });
+  }
+  function resetFrames() {
+    frames.forEach(function (f) { f.style.left = f.style.top = f.style.width = f.style.height = f.style.transform = ''; });
+  }
+
+  // Address bar <-> screen
+  function indexOf(s) {
+    if (s === null || s === undefined || s === '') return -1;
+    if (/^\d+$/.test(s)) { var k = +s; return k < n ? k : -1; }
+    for (var i = 0; i < n; i++) if (BOARDS[i].slug === s) return i;
+    return -1;
+  }
+  function setHash(h, push) {
+    try { history[push ? 'pushState' : 'replaceState'](null, '', location.pathname + location.search + (h || '')); } catch (e) {}
+  }
+  function route() {
+    var h = decodeURIComponent((location.hash || '').replace(/^#/, ''));
+    var first = !booted; booted = true;
+    if (h === 'home') return goHome(false);
+    var i = indexOf(h);
+    if (i >= 0) return hold(i);
+    var start = first ? indexOf(new URLSearchParams(location.search).get('board')) : -1;
+    rotate(start >= 0 ? start : (first ? 0 : cur));
+  }
+  window.addEventListener('popstate', route);
+
+  // Countdown, clock and idle check
+  function mmss(ms) { var s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+  function tick() {
+    var now = Date.now(), d = new Date(), h = d.getHours(), ap = h >= 12 ? 'PM' : 'AM';
+    $('clk').innerHTML = (h % 12 || 12) + ':' + ('0' + d.getMinutes()).slice(-2) + '<small>' + ap + '</small>';
+    $('dt').textContent = d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+    if (mode === 'home') {
+      if (now >= idleUntil) { setHash(''); rotate(cur); return; }
+      $('idleNote').innerHTML = 'Starts rotating on its own in <b>' + mmss(idleUntil - now) + '</b>';
+    } else if (mode === 'hold') {
+      $('bstate').className = 'hold';
+      $('bstate').textContent = 'Back to rotation in ' + mmss(holdUntil - now);
+    } else {
+      $('bstate').className = '';
+      $('bstate').textContent = (cur + 1) + ' / ' + n;
+    }
+  }
+  setInterval(tick, 1000);
+
+  // Any touch, click, mouse move or key on Home restarts its 2-minute idle clock
+  function activity() { if (mode === 'home') idleUntil = Date.now() + IDLE_SECONDS * 1000; }
+  ['pointerdown', 'pointermove', 'mousemove', 'touchstart', 'keydown', 'wheel', 'scroll'].forEach(function (ev) {
+    window.addEventListener(ev, activity, { passive: true, capture: true });
+  });
+
+  // TV remote / keyboard: 1-6 open a screen; arrows move between tiles; Back/Esc/H = Home
+  function moveFocus(dir) {
+    var cols = live ? 3 : 1, a = document.activeElement, i = tiles.indexOf(a);
+    if (dir === 3 || dir === -3) dir = dir > 0 ? cols : -cols;
+    if (a === $('rotateBtn')) { if (dir > 0) tiles[0].focus(); return; }
+    if (i < 0) { tiles[cur].focus(); return; }
+    var j = i + dir;
+    if (j < 0) { if (dir === -cols) $('rotateBtn').focus(); return; }
+    if (j >= n) return;
+    if ((dir === 1 || dir === -1) && cols > 1 && Math.floor(j / cols) !== Math.floor(i / cols)) return;
+    tiles[j].focus();
+  }
+  window.addEventListener('keydown', function (e) {
+    var k = e.key, c = e.keyCode;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var num = (c >= 49 && c <= 57) ? c - 48 : ((c >= 97 && c <= 105) ? c - 96 : 0);
+    if (num && num <= n) { e.preventDefault(); openBoard(num - 1); return; }
+    if (mode === 'home') {
+      var dir = { 37: -1, 39: 1, 38: -3, 40: 3 }[c];
+      if (dir) { e.preventDefault(); moveFocus(dir); }
+      return;
+    }
+    if (k === 'Escape' || k === 'Esc' || k === 'Home' || k === 'h' || k === 'H' || k === 'Backspace' || c === 10009) {
+      e.preventDefault(); goHome(true);
+    } else if (c === 39) { e.preventDefault(); openBoard((cur + 1) % n); }
+    else if (c === 37) { e.preventDefault(); openBoard((cur - 1 + n) % n); }
+  });
+
+  $('homeBtn').addEventListener('click', function () { goHome(true); });
+  $('rotateBtn').addEventListener('click', rotateAll);
+  window.addEventListener('resize', function () { if (mode === 'home') layoutHome(); });
+
+  // Reload at 4 AM daily so TVs pick up changes (always comes back rotating)
   (function () {
-    var now = new Date(); var t = new Date(now);
+    var now = new Date(), t = new Date(now);
     t.setHours(4, 0, 0, 0); if (t <= now) t.setDate(t.getDate() + 1);
-    setTimeout(function () { location.reload(); }, t - now);
+    setTimeout(function () { location.replace(location.pathname + location.search); }, t - now);
   })();
+
+  route();
+  settle();
+})();
 </script>
 </body>
 </html>
