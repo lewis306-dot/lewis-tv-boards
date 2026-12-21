@@ -63,26 +63,31 @@ body.home.live .frame{z-index:6;opacity:1;pointer-events:none;transform-origin:0
 .clock .t small{font-size:24px;margin-left:4px}
 .clock .d{font:500 18px var(--body);color:#ccc;margin-top:8px}
 
-#grid{position:absolute;left:56px;top:170px;width:1808px;display:flex;flex-wrap:wrap;justify-content:space-between;align-content:flex-start}
-.tile{position:relative;display:block;width:580px;height:399px;margin-bottom:24px;padding:12px;text-align:left;
+#grid{position:absolute;left:56px;top:190px;width:1808px;display:flex;flex-wrap:wrap;align-content:flex-start}
+.tile{position:relative;display:block;width:437px;height:364px;margin:0 20px 28px 0;padding:12px;text-align:left;
   background:var(--panel);border:2px solid var(--line);border-radius:14px}
+.tile:nth-child(4n){margin-right:0}
 .tile:hover{border-color:var(--red);background:#141416}
 .tile:focus{border-color:var(--red);background:#141416;outline:none;box-shadow:0 0 0 4px rgba(227,38,45,.3)}
-.thumb{width:556px;height:313px;border-radius:6px;background:#050506;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.thumb{width:409px;height:230px;border-radius:6px;background:#050506;overflow:hidden;display:flex;align-items:center;justify-content:center}
 .ph{color:#34343a;font:700 26px var(--cond);letter-spacing:2px;text-transform:uppercase;text-align:center;padding:0 20px}
-.meta{display:flex;align-items:center;height:52px;margin-top:10px}
+.meta{position:relative;display:flex;align-items:center;height:96px;margin-top:8px}
 .num{flex:none;display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;
   border:3px solid #444;font:700 26px var(--cond);margin-right:14px}
 .tile:hover .num,.tile:focus .num{background:#fff;border-color:#fff;color:#000}
 .txt{min-width:0;flex:1}
-.ttl{font:700 30px var(--cond);line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sub{font:500 16px var(--body);color:#bbb;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ttl{font:700 29px var(--cond);line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{font:500 16px var(--body);color:#bbb;margin-top:4px;line-height:1.25}
 .chip{flex:none;margin-left:12px;font:700 14px var(--cond);letter-spacing:1.5px;padding:5px 10px;border-radius:5px;text-transform:uppercase}
 .chip.sales{background:rgba(227,38,45,.16);color:#ff6b70}
 .chip.service{background:rgba(255,255,255,.08);color:#cfcfd4}
 .hftr{position:absolute;left:56px;right:56px;bottom:26px;height:28px;display:flex;align-items:center;font:500 17px var(--body);color:var(--mute)}
 .hftr b{color:#ddd;font-weight:600}
 .hftr .r{margin-left:auto}
+
+/* live tiles: title gets the full width, group chip sits beside the description */
+body.live .chip{position:absolute;right:0;bottom:12px}
+body.live .sub{padding-right:92px;min-height:40px}
 
 /* phones and upright tablets: a simple scrolling list instead of live previews */
 body:not(.live) #home{overflow-y:auto;-webkit-overflow-scrolling:touch}
@@ -96,7 +101,7 @@ body:not(.live) #rotateBtn{justify-content:center;font-size:19px;padding:12px 18
 body:not(.live) .idle{text-align:center;font-size:14px}
 body:not(.live) .clock{display:none}
 body:not(.live) #grid{position:static;width:auto;display:block;margin-top:14px}
-body:not(.live) .tile{width:100%;height:auto;margin-bottom:12px;padding:12px 14px}
+body:not(.live) .tile{width:100%;height:auto;margin:0 0 12px;padding:12px 14px}
 body:not(.live) .thumb{display:none}
 body:not(.live) .meta{margin:0;height:auto}
 body:not(.live) .num{width:38px;height:38px;font-size:22px;border-width:2px}
@@ -143,8 +148,10 @@ body:not(.live) .hftr .r{display:none}
     { name: "FARM Pre-Owned (CDJR)",      sub: "Lewis CDJR · Farm pre-owned team",              group: "Sales",   slug: "farm",      url: "https://lfs-salesdashboard.netlify.app/farm.html?key=2233", dwell: 45 },
     { name: "Service Advisor Scoreboard", sub: "All stores · service advisor rankings",         group: "Service", slug: "advisors",  url: "https://advisor-scoreboard.netlify.app/?key=2233",          dwell: 45 },
     { name: "Lewis Ford Tech Hours",      sub: "Lewis Ford service · technician flagged hours", group: "Service", slug: "lfs-tech",  url: "https://lfs-techboard.netlify.app/?key=2233",               dwell: 30 },
-    { name: "Lewis CDJR Tech Hours",      sub: "Lewis CDJR service · technician flagged hours", group: "Service", slug: "cdjr-tech", url: "https://cdjr-techboard.netlify.app/?key=2233",              dwell: 30 }
+    { name: "Lewis CDJR Tech Hours",      sub: "Lewis CDJR service · technician flagged hours", group: "Service", slug: "cdjr-tech", url: "https://cdjr-techboard.netlify.app/?key=2233",              dwell: 30 },
+    { name: "Lewis Ford Service Appts",   sub: "Lewis Ford service · today's appointments",     group: "Service", slug: "lfs-service", url: "https://lfs-salesdashboard.netlify.app/service.html?key=2233", dwell: 90, restart: true }
   ];
+  // restart: true = the board's scroll starts over (at the next upcoming appointment) each time it comes on screen
   var HOLD_SECONDS = 120;   // a screen picked from Home stays up this long, then all screens rotate
   var IDLE_SECONDS = 120;   // Home left untouched this long goes back to rotating
   // ======================================================================
@@ -187,6 +194,13 @@ body:not(.live) .hftr .r{display:none}
     cur = i;
     frames.forEach(function (f, j) { f.classList.toggle('active', j === i); });
     $('bname').textContent = BOARDS[i].name;
+    if (BOARDS[i].restart) restartScroll(frames[i]);
+  }
+
+  // The board re-anchors its scroll whenever its window resizes, so a 1px nudge restarts it without a reload
+  function restartScroll(f) {
+    f.style.height = 'calc(100% - 1px)';
+    setTimeout(function () { if (mode !== 'home') f.style.height = ''; }, 100);
   }
 
   // Normal rotation, starting at board i
@@ -295,9 +309,9 @@ body:not(.live) .hftr .r{display:none}
     window.addEventListener(ev, activity, { passive: true, capture: true });
   });
 
-  // TV remote / keyboard: 1-6 open a screen; arrows move between tiles; Back/Esc/H = Home
+  // TV remote / keyboard: 1-7 open a screen; arrows move between tiles; Back/Esc/H = Home
   function moveFocus(dir) {
-    var cols = live ? 3 : 1, a = document.activeElement, i = tiles.indexOf(a);
+    var cols = live ? 4 : 1, a = document.activeElement, i = tiles.indexOf(a);
     if (dir === 3 || dir === -3) dir = dir > 0 ? cols : -cols;
     if (a === $('rotateBtn')) { if (dir > 0) tiles[0].focus(); return; }
     if (i < 0) { tiles[cur].focus(); return; }
