@@ -149,10 +149,12 @@ body:not(.live) .hftr .r{display:none}
     { name: "Service Advisor Scoreboard", sub: "All stores · service advisor rankings",         group: "Service", slug: "advisors",  url: "https://advisor-scoreboard.netlify.app/?key=2233",          dwell: 45 },
     { name: "Lewis Ford Tech Hours",      sub: "Lewis Ford service · technician flagged hours", group: "Service", slug: "lfs-tech",  url: "https://lfs-techboard.netlify.app/?key=2233",               dwell: 30 },
     { name: "Lewis CDJR Tech Hours",      sub: "Lewis CDJR service · technician flagged hours", group: "Service", slug: "cdjr-tech", url: "https://cdjr-techboard.netlify.app/?key=2233",              dwell: 30 },
-    { name: "Lewis Ford Service Appts",   sub: "Lewis Ford service · today's appointments",     group: "Service", slug: "lfs-service", url: "https://lfs-salesdashboard.netlify.app/service.html?key=2233", dwell: 90, restart: true }
+    { name: "Lewis Ford Service Appts",   sub: "Lewis Ford service · today's appointments",     group: "Service", slug: "lfs-service", url: "https://lfs-salesdashboard.netlify.app/service.html", dwell: 90, restart: true, password: true }
   ];
   // restart: true = the board's scroll starts over (at the next upcoming appointment) each time it comes on screen
+  // password: true = the board asks for its own password once per browser; the rotation skips it until it is unlocked and has data
   var HOLD_SECONDS = 120;   // a screen picked from Home stays up this long, then all screens rotate
+  var ASK_SECONDS = 60;     // a new browser is shown the password screen this long, then rotates the other boards
   var IDLE_SECONDS = 120;   // Home left untouched this long goes back to rotating
   // ======================================================================
   // Links: plain address = rotate all screens.  #home = the tiles.
@@ -161,8 +163,31 @@ body:not(.live) .hftr .r{display:none}
   var n = BOARDS.length, body = document.body;
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  var frames = [], tiles = [];
+  var frames = [], tiles = [], asked = false;
   var mode = '', cur = 0, timer = null, holdUntil = 0, idleUntil = 0, live = false, booted = false;
+
+  // A password board reports "locked", "empty" (no data yet) or "ready"; the rotation skips it until it is ready.
+  // The password is typed and kept inside that board, never here.
+  var state = [];
+  BOARDS.forEach(function (b, i) { state[i] = b.password ? 'waiting' : 'ready'; });
+  window.addEventListener('message', function (e) {
+    var i = -1;
+    frames.forEach(function (f, j) { if (f.contentWindow === e.source) i = j; });
+    if (i < 0 || !BOARDS[i].password || !e.data || !e.data.lfsService) return;
+    if (e.origin !== new URL(BOARDS[i].url).origin) return;
+    var was = state[i], onScreen = cur === i && mode !== 'home';
+    state[i] = e.data.lfsService;
+    if (state[i] === 'locked') {
+      if (!asked && mode === 'rotate') { asked = true; hold(i, ASK_SECONDS); }
+      else if (onScreen) frames[i].focus();
+    } else if (was === 'locked' && onScreen) {   // just unlocked: give the remote back to this page
+      window.focus(); if (document.activeElement) document.activeElement.blur(); hold(i);
+    }
+  });
+  function nextBoard(i) {
+    for (var k = 1; k <= n; k++) if (state[(i + k) % n] === 'ready') return (i + k) % n;
+    return i;
+  }
 
   // One iframe per board, loaded once and kept running so switching is instant
   BOARDS.forEach(function (b) {
@@ -205,17 +230,20 @@ body:not(.live) .hftr .r{display:none}
 
   // Normal rotation, starting at board i
   function rotate(i) {
+    if (state[i] !== 'ready') i = nextBoard(i);
     leaveHome();
     mode = 'rotate'; clearTimeout(timer); setFrame(i);
-    timer = setTimeout(function () { rotate((cur + 1) % n); }, BOARDS[i].dwell * 1000);
+    timer = setTimeout(function () { rotate(nextBoard(cur)); }, BOARDS[i].dwell * 1000);
     tick();
   }
   // Stay on board i for HOLD_SECONDS, then rotate on from the next board
-  function hold(i) {
+  function hold(i, secs) {
+    secs = secs || HOLD_SECONDS;
     leaveHome();
     mode = 'hold'; clearTimeout(timer); setFrame(i);
-    holdUntil = Date.now() + HOLD_SECONDS * 1000;
-    timer = setTimeout(function () { setHash(''); rotate((i + 1) % n); }, HOLD_SECONDS * 1000);
+    holdUntil = Date.now() + secs * 1000;
+    timer = setTimeout(function () { setHash(''); rotate(nextBoard(i)); }, secs * 1000);
+    if (state[i] === 'locked') frames[i].focus();   // so a remote's number keys go to the password screen
     tick();
   }
   function openBoard(i) {
