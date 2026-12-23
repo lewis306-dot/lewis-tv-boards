@@ -22,7 +22,7 @@ svg{display:block}
 
 /* ---------- the boards (one live iframe each, kept running) ---------- */
 .frame{position:fixed;left:0;top:0;width:100%;height:100%;border:0;background:#000;
-  opacity:0;pointer-events:none;transition:opacity .6s ease;z-index:1}
+  opacity:0;pointer-events:none;transition:opacity .6s ease;z-index:1;-webkit-overflow-scrolling:touch}
 .frame.active{opacity:1;pointer-events:auto}
 .noanim .frame{transition:none!important}
 
@@ -131,7 +131,7 @@ body:not(.live) .hftr .r{display:none}
       </div>
     </header>
     <div id="grid"></div>
-    <div class="hftr"><span>Pick a screen to show it for <b>2 minutes</b>, then all screens rotate.</span><span class="r">Remote: press <b id="keysHint">1–6</b> to open a screen</span></div>
+    <div class="hftr"><span id="pickHint">Pick a screen to show it for <b>2 minutes</b>, then all screens rotate.</span><span class="r">Remote: press <b id="keysHint">1–6</b> to open a screen</span></div>
   </div>
 </div>
 <div id="bar">
@@ -248,7 +248,11 @@ body:not(.live) .hftr .r{display:none}
     if (state[i] === 'locked') frames[i].focus();   // so a remote's number keys go to the password screen
     tick();
   }
+  function phoneList() {   // phone / small touch screen in list mode: iframes trap touch scrolling on iOS, so open the board itself
+    return !live && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+  }
   function openBoard(i) {
+    if (phoneList()) { location.href = BOARDS[i].url; return; }
     setHash('#' + BOARDS[i].slug, body.classList.contains('home'));   // from Home, Back returns to Home
     hold(i);
   }
@@ -279,7 +283,7 @@ body:not(.live) .hftr .r{display:none}
     var W = window.innerWidth, H = window.innerHeight, st = $('hstage');
     live = W >= 1000 && W >= H * 1.15;
     body.classList.toggle('live', live);
-    if (!live) { st.style.transform = ''; resetFrames(); return; }
+    if (!live) { st.style.transform = ''; resetFrames(); $('pickHint').innerHTML = 'Tap a screen to open it full-screen — scroll and tap freely there; use <b>Back</b> to return to this list.'; return; }
     var s = Math.min(W / 1920, H / 1080);
     st.style.transform = 'translate(' + ((W - 1920 * s) / 2) + 'px,' + ((H - 1080 * s) / 2) + 'px) scale(' + s + ')';
     tiles.forEach(function (t, i) {
@@ -332,6 +336,11 @@ body:not(.live) .hftr .r{display:none}
     }
   }
   setInterval(tick, 1000);
+
+  // A touch on the board that is up during rotation holds it for 2 minutes, so it is not swapped away mid-scroll
+  window.addEventListener('pointerdown', function (e) {
+    if (mode === 'rotate' && e.target && e.target.classList && e.target.classList.contains('frame')) hold(cur);
+  }, true);
 
   // Any touch, click, mouse move or key on Home restarts its 2-minute idle clock
   function activity() { if (mode === 'home') idleUntil = Date.now() + IDLE_SECONDS * 1000; }
