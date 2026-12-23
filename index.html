@@ -199,6 +199,19 @@ body:not(.live) .hftr .r{display:none}
     frames.push(f);
   });
 
+  // Reload each board's page about every 2 hours, but only while that board is
+  // off-screen, so TVs pick up new board versions on their own (Shelby, Dec 23, 2026)
+  var loadedAt = frames.map(function () { return Date.now(); });
+  var REFRESH_MS = 2 * 60 * 60 * 1000;
+  setInterval(function () {
+    if (mode === 'home') return;
+    var now = Date.now();
+    for (var j = 0; j < n; j++) {
+      if (j === cur) continue;
+      if (now - loadedAt[j] > REFRESH_MS) { frames[j].src = BOARDS[j].url; loadedAt[j] = now; break; }
+    }
+  }, 60000);
+
   // Home tiles
   BOARDS.forEach(function (b, i) {
     var t = document.createElement('button');
