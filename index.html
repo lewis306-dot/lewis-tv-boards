@@ -203,3 +203,209 @@ body:not(.live) .hftr .r{display:none}
   });
 
   // Reload each board's page about every 2 hours, but only while that board is
+  // off-screen, so TVs pick up new board versions on their own (Shelby, Dec 23, 2026)
+  var loadedAt = frames.map(function () { return Date.now(); });
+  var REFRESH_MS = 2 * 60 * 60 * 1000;
+  setInterval(function () {
+    if (mode === 'home') return;
+    var now = Date.now();
+    for (var j = 0; j < n; j++) {
+      if (j === cur) continue;
+      if (now - loadedAt[j] > REFRESH_MS) { frames[j].src = BOARDS[j].url; loadedAt[j] = now; break; }
+    }
+  }, 60000);
+
+  // Home tiles
+  BOARDS.forEach(function (b, i) {
+    var t = document.createElement('button');
+    t.type = 'button'; t.className = 'tile';
+    t.setAttribute('aria-label', 'Open ' + b.name);
+    t.innerHTML = '<div class="thumb"><div class="ph">' + esc(b.name) + '</div></div>' +
+      '<div class="meta"><span class="num">' + (i + 1) + '</span><div class="txt"><div class="ttl">' + esc(b.name) +
+      '</div><div class="sub">' + esc(b.sub || '') + '</div></div>' +
+      (b.group ? '<span class="chip ' + esc(b.group.toLowerCase()) + '">' + esc(b.group) + '</span>' : '') + '</div>';
+    t.addEventListener('click', function () { openBoard(i); });
+    $('grid').appendChild(t);
+    tiles.push(t);
+  });
+  $('keysHint').textContent = '1–' + n;
+
+  function settle() {   // turn fades back on after an instant layout switch
+    requestAnimationFrame(function () { requestAnimationFrame(function () { body.classList.remove('noanim'); }); });
+  }
+  function setFrame(i) {
+    cur = i;
+    frames.forEach(function (f, j) { f.classList.toggle('active', j === i); });
+    $('bname').textContent = BOARDS[i].name;
+    if (BOARDS[i].restart) restartScroll(frames[i]);
+  }
+
+  // The board re-anchors its scroll whenever its window resizes, so a 1px nudge restarts it without a reload
+  function restartScroll(f) {
+    f.style.height = 'calc(100% - 1px)';
+    setTimeout(function () { if (mode !== 'home') f.style.height = ''; }, 100);
+  }
+
+  // Normal rotation, starting at board i
+  function rotate(i) {
+    if (state[i] !== 'ready') i = nextBoard(i);
+    leaveHome();
+    mode = 'rotate'; clearTimeout(timer); setFrame(i);
+    timer = setTimeout(function () { rotate(nextBoard(cur)); }, BOARDS[i].dwell * 1000);
+    tick();
+  }
+  // Stay on board i for HOLD_SECONDS, then rotate on from the next board
+  function hold(i, secs) {
+    secs = secs || HOLD_SECONDS;
+    leaveHome();
+    mode = 'hold'; clearTimeout(timer); setFrame(i);
+    holdUntil = Date.now() + secs * 1000;
+    timer = setTimeout(function () { setHash(''); rotate(nextBoard(i)); }, secs * 1000);
+    if (state[i] === 'locked') frames[i].focus();   // so a remote's number keys go to the password screen
+    tick();
+  }
+  function phoneList() {   // phone / small touch screen in list mode: iframes trap touch scrolling on iOS, so open the board itself
+    return !live && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+  }
+  function openBoard(i) {
+    if (phoneList()) { location.href = BOARDS[i].url; return; }
+    setHash('#' + BOARDS[i].slug, body.classList.contains('home'));   // from Home, Back returns to Home
+    hold(i);
+  }
+  function rotateAll() { setHash(''); rotate(0); }
+
+  function goHome(push) {
+    if (push) setHash('#home', true);
+    mode = 'home'; clearTimeout(timer);
+    idleUntil = Date.now() + IDLE_SECONDS * 1000;
+    body.classList.add('noanim');
+    body.classList.add('home');
+    layoutHome();
+    try { tiles[cur].focus({ preventScroll: true }); } catch (e) { tiles[cur].focus(); }
+    settle();
+    tick();
+  }
+  function leaveHome() {
+    if (!body.classList.contains('home')) return;
+    body.classList.add('noanim');
+    body.classList.remove('home');
+    resetFrames();
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    settle();
+  }
+
+  // Big landscape screens get live previews; phones get a list
+  function layoutHome() {
+    var W = window.innerWidth, H = window.innerHeight, st = $('hstage');
+    live = W >= 1000 && W >= H * 1.15;
+    body.classList.toggle('live', live);
+    if (!live) { st.style.transform = ''; resetFrames(); $('pickHint').innerHTML = 'Tap a screen to open it full-screen — scroll and tap freely there; use <b>Back</b> to return to this list.'; return; }
+    var s = Math.min(W / 1920, H / 1080);
+    st.style.transform = 'translate(' + ((W - 1920 * s) / 2) + 'px,' + ((H - 1080 * s) / 2) + 'px) scale(' + s + ')';
+    tiles.forEach(function (t, i) {
+      var r = t.querySelector('.thumb').getBoundingClientRect(), f = frames[i];
+      f.style.left = r.left + 'px'; f.style.top = r.top + 'px';
+      f.style.width = '1920px'; f.style.height = '1080px';
+      f.style.transform = 'scale(' + (r.width / 1920) + ')';
+    });
+  }
+  function resetFrames() {
+    frames.forEach(function (f) { f.style.left = f.style.top = f.style.width = f.style.height = f.style.transform = ''; });
+  }
+
+  // Address bar <-> screen
+  function indexOf(s) {
+    if (s === null || s === undefined || s === '') return -1;
+    if (/^\d+$/.test(s)) { var k = +s; return k < n ? k : -1; }
+    for (var i = 0; i < n; i++) if (BOARDS[i].slug === s) return i;
+    return -1;
+  }
+  function setHash(h, push) {
+    try { history[push ? 'pushState' : 'replaceState'](null, '', location.pathname + location.search + (h || '')); } catch (e) {}
+  }
+  function route() {
+    var h = decodeURIComponent((location.hash || '').replace(/^#/, ''));
+    var first = !booted; booted = true;
+    if (h === 'home') return goHome(false);
+    var i = indexOf(h);
+    if (i >= 0) return hold(i);
+    var start = first ? indexOf(new URLSearchParams(location.search).get('board')) : -1;
+    rotate(start >= 0 ? start : (first ? 0 : cur));
+  }
+  window.addEventListener('popstate', route);
+
+  // Countdown, clock and idle check
+  function mmss(ms) { var s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+  function tick() {
+    var now = Date.now(), d = new Date(), h = d.getHours(), ap = h >= 12 ? 'PM' : 'AM';
+    $('clk').innerHTML = (h % 12 || 12) + ':' + ('0' + d.getMinutes()).slice(-2) + '<small>' + ap + '</small>';
+    $('dt').textContent = d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+    if (mode === 'home') {
+      if (now >= idleUntil) { setHash(''); rotate(cur); return; }
+      $('idleNote').innerHTML = 'Starts rotating on its own in <b>' + mmss(idleUntil - now) + '</b>';
+    } else if (mode === 'hold') {
+      $('bstate').className = 'hold';
+      $('bstate').textContent = 'Back to rotation in ' + mmss(holdUntil - now);
+    } else {
+      $('bstate').className = '';
+      $('bstate').textContent = (cur + 1) + ' / ' + n;
+    }
+  }
+  setInterval(tick, 1000);
+
+  // A touch on the board that is up during rotation holds it for 2 minutes, so it is not swapped away mid-scroll
+  window.addEventListener('pointerdown', function (e) {
+    if (mode === 'rotate' && e.target && e.target.classList && e.target.classList.contains('frame')) hold(cur);
+  }, true);
+
+  // Any touch, click, mouse move or key on Home restarts its 2-minute idle clock
+  function activity() { if (mode === 'home') idleUntil = Date.now() + IDLE_SECONDS * 1000; }
+  ['pointerdown', 'pointermove', 'mousemove', 'touchstart', 'keydown', 'wheel', 'scroll'].forEach(function (ev) {
+    window.addEventListener(ev, activity, { passive: true, capture: true });
+  });
+
+  // TV remote / keyboard: 1-7 open a screen; arrows move between tiles; Back/Esc/H = Home
+  function moveFocus(dir) {
+    var cols = live ? 4 : 1, a = document.activeElement, i = tiles.indexOf(a);
+    if (dir === 3 || dir === -3) dir = dir > 0 ? cols : -cols;
+    if (a === $('rotateBtn')) { if (dir > 0) tiles[0].focus(); return; }
+    if (i < 0) { tiles[cur].focus(); return; }
+    var j = i + dir;
+    if (j < 0) { if (dir === -cols) $('rotateBtn').focus(); return; }
+    if (j >= n) return;
+    if ((dir === 1 || dir === -1) && cols > 1 && Math.floor(j / cols) !== Math.floor(i / cols)) return;
+    tiles[j].focus();
+  }
+  window.addEventListener('keydown', function (e) {
+    var k = e.key, c = e.keyCode;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var num = (c >= 49 && c <= 57) ? c - 48 : ((c >= 97 && c <= 105) ? c - 96 : 0);
+    if (num && num <= n) { e.preventDefault(); openBoard(num - 1); return; }
+    if (mode === 'home') {
+      var dir = { 37: -1, 39: 1, 38: -3, 40: 3 }[c];
+      if (dir) { e.preventDefault(); moveFocus(dir); }
+      return;
+    }
+    if (k === 'Escape' || k === 'Esc' || k === 'Home' || k === 'h' || k === 'H' || k === 'Backspace' || c === 10009) {
+      e.preventDefault(); goHome(true);
+    } else if (c === 39) { e.preventDefault(); openBoard((cur + 1) % n); }
+    else if (c === 37) { e.preventDefault(); openBoard((cur - 1 + n) % n); }
+  });
+
+  $('homeBtn').addEventListener('click', function () { goHome(true); });
+  $('rotateBtn').addEventListener('click', rotateAll);
+  window.addEventListener('resize', function () { if (mode === 'home') layoutHome(); });
+
+  // Reload at 4 AM daily so TVs pick up changes (always comes back rotating)
+  (function () {
+    var now = new Date(), t = new Date(now);
+    t.setHours(4, 0, 0, 0); if (t <= now) t.setDate(t.getDate() + 1);
+    setTimeout(function () { location.replace(location.pathname + location.search); }, t - now);
+  })();
+
+  route();
+  settle();
+})();
+</script>
+</body>
+</html>
