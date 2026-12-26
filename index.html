@@ -43,10 +43,14 @@ body.home #bar{display:none}
 /* ---------- Home: Lewis Automotive Group dashboard view ---------- */
 #home{position:fixed;left:0;top:0;right:0;bottom:0;z-index:5;background:#000;display:none}
 body.home #home{display:block}
-body.home.live .frame{z-index:6;opacity:1;pointer-events:none;transform-origin:0 0}
-#hstage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+/* big screens: Home fills the width and the whole page scrolls up and down; previews scroll with it */
+html.scroll{overflow-x:hidden;overflow-y:auto}
+html.scroll body{overflow:visible;height:auto;min-height:100%}
+body.home.live #home{position:absolute;right:auto;bottom:auto;width:100%}
+body.home.live .frame{position:absolute;z-index:6;opacity:1;pointer-events:none;transform-origin:0 0}
+#hstage{position:absolute;left:0;top:0;width:1920px;padding:34px 56px 30px;transform-origin:0 0}
 
-.hhdr{position:absolute;left:56px;right:56px;top:34px;height:104px;display:flex;align-items:center}
+.hhdr{height:104px;display:flex;align-items:center}
 .brand{border-left:6px solid var(--red);padding-left:16px;line-height:1}
 .brand .sm{font:600 20px var(--cond);letter-spacing:4px;color:#ccc;text-transform:uppercase}
 .brand .lg{font:700 66px var(--cond);letter-spacing:1px;margin-top:6px;text-transform:uppercase;white-space:nowrap}
@@ -63,7 +67,7 @@ body.home.live .frame{z-index:6;opacity:1;pointer-events:none;transform-origin:0
 .clock .t small{font-size:24px;margin-left:4px}
 .clock .d{font:500 18px var(--body);color:#ccc;margin-top:8px}
 
-#grid{position:absolute;left:56px;top:190px;width:1808px;display:flex;flex-wrap:wrap;align-content:flex-start}
+#grid{margin-top:52px;display:flex;flex-wrap:wrap;align-content:flex-start}
 .tile{position:relative;display:block;width:437px;height:364px;margin:0 20px 28px 0;padding:12px;text-align:left;
   background:var(--panel);border:2px solid var(--line);border-radius:14px}
 .tile:nth-child(4n){margin-right:0}
@@ -81,7 +85,7 @@ body.home.live .frame{z-index:6;opacity:1;pointer-events:none;transform-origin:0
 .chip{flex:none;margin-left:12px;font:700 14px var(--cond);letter-spacing:1.5px;padding:5px 10px;border-radius:5px;text-transform:uppercase}
 .chip.sales{background:rgba(227,38,45,.16);color:#ff6b70}
 .chip.service{background:rgba(255,255,255,.08);color:#cfcfd4}
-.hftr{position:absolute;left:56px;right:56px;bottom:26px;height:28px;display:flex;align-items:center;font:500 17px var(--body);color:var(--mute)}
+.hftr{margin-top:4px;height:28px;display:flex;align-items:center;font:500 17px var(--body);color:var(--mute)}
 .hftr b{color:#ddd;font-weight:600}
 .hftr .r{margin-left:auto}
 
@@ -281,6 +285,7 @@ body:not(.live) .hftr .r{display:none}
     body.classList.add('noanim');
     body.classList.add('home');
     layoutHome();
+    window.scrollTo(0, 0);   // Home always opens at the top
     try { tiles[cur].focus({ preventScroll: true }); } catch (e) { tiles[cur].focus(); }
     settle();
     tick();
@@ -289,22 +294,35 @@ body:not(.live) .hftr .r{display:none}
     if (!body.classList.contains('home')) return;
     body.classList.add('noanim');
     body.classList.remove('home');
+    document.documentElement.classList.remove('scroll');
+    $('home').style.height = '';
+    window.scrollTo(0, 0);
     resetFrames();
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     settle();
   }
 
   // Big landscape screens get live previews; phones get a list
+  var pickDefault = $('pickHint').innerHTML;
   function layoutHome() {
-    var W = window.innerWidth, H = window.innerHeight, st = $('hstage');
+    var W = window.innerWidth, H = window.innerHeight, st = $('hstage'), root = document.documentElement;
     live = W >= 1000 && W >= H * 1.15;
     body.classList.toggle('live', live);
-    if (!live) { st.style.transform = ''; resetFrames(); $('pickHint').innerHTML = 'Tap a screen to open it full-screen — scroll and tap freely there; use <b>Back</b> to return to this list.'; return; }
-    var s = Math.min(W / 1920, H / 1080);
-    st.style.transform = 'translate(' + ((W - 1920 * s) / 2) + 'px,' + ((H - 1080 * s) / 2) + 'px) scale(' + s + ')';
+    root.classList.toggle('scroll', live);
+    if (!live) { st.style.transform = ''; $('home').style.height = ''; resetFrames(); $('pickHint').innerHTML = 'Tap a screen to open it full-screen — scroll and tap freely there; use <b>Back</b> to return to this list.'; return; }
+    $('pickHint').innerHTML = pickDefault;
+    // Fit the screen's width; when the tiles run past the bottom the page scrolls up and down (Shelby, Dec 26, 2026)
+    function fit() {
+      var w = root.clientWidth, s = Math.min(w / 1920, 1.25);
+      st.style.transform = 'translate(' + Math.max(0, (w - 1920 * s) / 2) + 'px,0) scale(' + s + ')';
+      $('home').style.height = Math.ceil(st.offsetHeight * s) + 'px';
+      return w;
+    }
+    if (fit() !== root.clientWidth) fit();   // a scrollbar appeared and took some width: fit again
+    var sx = window.pageXOffset, sy = window.pageYOffset;
     tiles.forEach(function (t, i) {
       var r = t.querySelector('.thumb').getBoundingClientRect(), f = frames[i];
-      f.style.left = r.left + 'px'; f.style.top = r.top + 'px';
+      f.style.left = (r.left + sx) + 'px'; f.style.top = (r.top + sy) + 'px';
       f.style.width = '1920px'; f.style.height = '1080px';
       f.style.transform = 'scale(' + (r.width / 1920) + ')';
     });
