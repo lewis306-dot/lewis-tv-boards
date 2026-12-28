@@ -24,7 +24,7 @@ img.scr,video.scr{object-fit:contain}
 #text{font:500 1.9vw/1.5 var(--body);color:#ddd}
 #text b{color:#fff;font-weight:600}
 #foot{position:absolute;left:5vw;right:5vw;bottom:4vh;font:500 1.2vw var(--body);color:var(--mute);text-align:center}
-#who{position:fixed;left:0;top:0;width:100%;height:100%;z-index:9;display:none;background:var(--red);text-align:center}#saver{position:fixed;left:0;top:0;width:100%;height:100%;z-index:9999;display:none;background:#000}#saver.on{display:block}#saver-bg{position:absolute;left:0;top:0;width:100%;height:100%;background-size:cover;background-position:center}#saver-scrim{position:absolute;left:0;top:0;width:100%;height:100%;background:rgba(0,0,0,.55)}#saver-content{position:absolute;left:5vw;right:5vw;top:50%;transform:translateY(-50%);text-align:center;color:#fff}#saver-headline{font:700 5vw/1.15 var(--cond);text-transform:uppercase}#saver-subtext{font:500 2vw/1.4 var(--body);margin-top:1.5vw;color:#ddd}#saver-clock{font:600 3vw/1.2 var(--cond);margin-top:2.5vw;letter-spacing:.08em}
+#who{position:fixed;left:0;top:0;width:100%;height:100%;z-index:9;display:none;background:var(--red);text-align:center}#saver{position:fixed;left:0;top:0;width:100%;height:100%;z-index:9999;display:none;background:#000}#saver.on{display:block}#saver-bg{position:absolute;left:0;top:0;width:100%;height:100%;background-size:cover;background-position:center}#saver-scrim{position:absolute;left:0;top:0;width:100%;height:100%;background:rgba(0,0,0,.55)}#saver-content{position:absolute;left:5vw;right:5vw;top:50%;transform:translateY(-50%);text-align:center;color:#fff}#saver-headline{font:700 5vw/1.15 var(--cond);text-transform:uppercase}#saver-subtext{font:500 2vw/1.4 var(--body);margin-top:1.5vw;color:#ddd}#saver-clock{position:absolute;right:32px;bottom:32px;font:600 3vw/1.2 var(--cond);letter-spac
 #who.on{display:block}
 #who div{position:absolute;left:4vw;right:4vw;top:50%;transform:translateY(-50%);font:700 11vw/1 var(--cond)}
 </style>
@@ -36,7 +36,7 @@ img.scr,video.scr{object-fit:contain}
   <div id="foot"></div>
 </div>
 <div id="who"><div></div></div>
-<div id="saver"><div id="saver-bg"></div><div id="saver-scrim"></div><div id="saver-content"><div id="saver-headline"></div><div id="saver-subtext"></div><div id="saver-clock"></div></div></div><script>
+<div id="saver"><div id="saver-bg"></div><div id="saver-scrim"></div><div id="saver-content"><div id="saver-headline"></div><div id="saver-subtext"></div></div><div id="saver-clock"></div></div><script>
 (function () {
   'use strict';
   var DAY_POLL = 45, NIGHT_POLL = 300;        // seconds between "anything new?" checks
