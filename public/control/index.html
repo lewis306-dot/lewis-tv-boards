@@ -116,13 +116,13 @@ dialog form,dialog .in{display:flex;flex-direction:column;max-height:calc(100dvh
     <div class="brand"><span>Lewis Automotive Group</span><h1>TV Control</h1></div>
     <button class="btn go" id="b-add">Add a TV</button>
   </header>
-  <nav><button data-tab="tvs" aria-current="true">TVs</button><button data-tab="lib" aria-current="false">Screens</button><button class="out" id="b-lock">Sign out</button></nav>
+  <nav><button data-tab="tvs" aria-current="true">TVs</button><button data-tab="lib" aria-current="false">Screens</button><button data-tab="settings">Settings</button><button class="out" id="b-lock">Sign out</button></nav>
   <section id="t-tvs">
     <div id="waiting"></div>
     <div class="bar" id="chips"></div>
     <div id="list"></div>
   </section>
-  <section id="t-lib" hidden></section>
+  <section id="t-lib" hidden></section><section id="t-settings" hidden><div class="card"><h2>Screensaver</h2><p class="muted">The screensaver covers every TV in TV Control within about a minute of its start time.</p><label class="f"><span>Mode</span><span class="row"><label><input type="radio" name="s-mode" value="scheduled"> Scheduled</label><label><input type="radio" name="s-mode" value="on"> On now</label><label><input type="radio" name="s-mode" value="off"> Off</label></span></label><label class="f"><span>Start time</span><input type="time" id="s-start" value="20:00"></label><label class="f"><span>End time</span><input type="time" id="s-end" value="06:00"></label><label class="f"><span>Photo</span><img id="s-preview" alt="" hidden style="max-width:100%;border-radius:8px"><input type="file" id="s-file" accept="image/jpeg,image/png"></label><div class="row"><button class="btn" type="button" id="s-remove">Remove photo</button></div><label class="f"><span>Headline</span><input type="text" id="s-headline" maxlength="120" value="Lewis Automotive Group"></label><label class="f"><span>Subtext</span><input type="text" id="s-subtext" maxlength="200"></label><div class="row"><button class="btn go" type="button" id="s-save">Save settings</button><span id="s-status" class="muted" role="status"></span></div></div></section>
 </div>
 
 <div id="pickbar" hidden><b id="p-n"></b><button class="btn go" id="p-screens">Choose screens</button><button class="btn" id="p-reload">Reload</button><button class="link" id="p-clear">Clear</button></div>
@@ -224,7 +224,7 @@ function draw(){
   if(!D)return;
   for(const id of [...picked])if(!D.tvs.some((t)=>t.id===id))picked.delete(id);
   document.querySelectorAll("nav [data-tab]").forEach((b)=>b.setAttribute("aria-current",b.dataset.tab===tab));
-  $("t-tvs").hidden=tab!=="tvs";$("t-lib").hidden=tab!=="lib";
+  $("t-tvs").hidden=tab!=="tvs";$("t-lib").hidden=tab!=="lib";$("t-settings").hidden=tab!=="settings";
   $("waiting").innerHTML=D.waiting.map((w)=>`<div class="note"><b>${esc(w.code)}</b><span>is waiting to be added${w.model?" · "+esc(w.model):""}</span><button class="btn" data-do="claim" data-code="${esc(w.code)}">Add this TV</button></div>`).join("");
   const list=shown(), all=list.length&&list.every((t)=>picked.has(t.id));
   $("chips").innerHTML=D.tvs.length?["",...D.stores].map((s)=>`<button class="chip" data-store="${esc(s)}" aria-pressed="${s===store}">${s||"All stores"} ${D.tvs.filter((t)=>!s||t.store===s).length}</button>`).join("")+(list.length?`<button class="link" data-do="all">${all?"Select none":"Select all"}</button>`:"")+`<span class="sum">${list.filter(isOn).length} of ${count(list.length,"TV")} online</span>`:"";
