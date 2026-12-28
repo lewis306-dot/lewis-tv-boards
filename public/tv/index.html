@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lewis TV</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@500;600&display=swap">
+<style>
+/* Runs on store TVs back to 2019, so: plain ES5 script, no flex gap, no inset. */
+:root{--red:#e3262d;--mute:#9a9aa0;--cond:'Barlow Condensed','Arial Narrow',sans-serif;--body:'Barlow','Segoe UI',Arial,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;background:#000;color:#fff;overflow:hidden;font-family:var(--body);cursor:none}
+.scr{position:fixed;left:0;top:0;width:100%;height:100%;border:0;background:#000;opacity:0;pointer-events:none;transition:opacity .6s ease;z-index:1}
+.scr.on{opacity:1;z-index:2;pointer-events:auto}
+img.scr,video.scr{object-fit:contain}
+#panel{position:fixed;left:0;top:0;width:100%;height:100%;z-index:5;background:#000;display:none;padding:5vh 5vw}
+#panel.on{display:block}
+.brand{border-left:.6vw solid var(--red);padding-left:1.4vw;line-height:1}
+.brand span{display:block;font:600 1.5vw var(--cond);letter-spacing:.2em;text-transform:uppercase;color:#ccc}
+.brand b{display:block;margin-top:.5vw;font:700 4.4vw/1 var(--cond);text-transform:uppercase}
+#mid{position:absolute;left:5vw;right:5vw;top:50%;transform:translateY(-42%);text-align:center}
+#head{font:600 2.7vw var(--cond)}
+#code{margin:1.5vw 0;font:700 15vw/1 var(--cond);letter-spacing:.12em;text-indent:.12em}
+#text{font:500 1.9vw/1.5 var(--body);color:#ddd}
+#text b{color:#fff;font-weight:600}
+#foot{position:absolute;left:5vw;right:5vw;bottom:4vh;font:500 1.2vw var(--body);color:var(--mute);text-align:center}
+#who{position:fixed;left:0;top:0;width:100%;height:100%;z-index:9;display:none;background:var(--red);text-align:center}
+#who.on{display:block}
+#who div{position:absolute;left:4vw;right:4vw;top:50%;transform:translateY(-50%);font:700 11vw/1 var(--cond)}
+</style>
+</head>
+<body>
+<div id="panel">
+  <div class="brand"><span>Store TV boards</span><b>Lewis Automotive Group</b></div>
+  <div id="mid"><div id="head"></div><div id="code"></div><div id="text"></div></div>
+  <div id="foot"></div>
+</div>
+<div id="who"><div></div></div>
+<script>
+(function () {
+  'use strict';
+  var DAY_POLL = 45, NIGHT_POLL = 300;        // seconds between "anything new?" checks
+  var DAY_BEAT = 300, NIGHT_BEAT = 1800;      // seconds between full check-ins
+  var KEEP = 4;                               // up to this many screens stay loaded; more than that load one ahead
+  var AHEAD = 15;                             // seconds early to load the next screen
+  var REFRESH = 2 * 60 * 60 * 1000;           // reload each board this often so new versions show up
+
+  function $(id) { return document.getElementById(id); }
+  function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function save(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function now() { return Date.now(); }
+
+  // ---------- which TV is this ----------
+  var given = {};
+  (location.hash || '').replace(/^#/, '').split('&').forEach(function (p) {
+    var i = p.indexOf('='); if (i > 0) { try { given[p.slice(0, i)] = decodeURIComponent(p.slice(i + 1)); } catch (e) {} }
+  });
+  var isApp = given.app === '1';
+  var id = given.id || load('lewis-tv-id');
+  if (!id) {
+    var r = new Uint8Array(16); crypto.getRandomValues(r); id = 'web-';
+    for (var q = 0; q < 16; q++) id += ('0' + r[q].toString(16)).slice(-2);
+  }
+  save('lewis-tv-id', id);
+  var engine = (/Chrom(?:e|ium)\/(\d+)/.exec(navigator.userAgent) || [0, ''])[1];
+
+  // ---------- state ----------
+  var S = [], tvName = '', rev = '0', added = null, code = '';
+  var els = {}, state = {}, cur = -1, timer = 0, ahead = 0, lastOk = 0, started = now(), lastCmd = +(load('lewis-tv-cmd') || 0);
+
+  function night() { var h = new Date().getHours(); return h < 6 || h >= 21; }
+  function online() { return now() - lastOk < 3 * (night() ? NIGHT_POLL : DAY_POLL) * 1000; }
+  function newer(a, b) { return parseInt(a, 36) > parseInt(b, 36); }
+
+  function send(method, url, body, done) {
+    var x = new XMLHttpRequest(), over = false;
+    function end(v) { if (!over) { over = true; if (v) lastOk = now(); done(v); } }
+    x.open(method, url); x.timeout = 20000;
+    x.onload = function () { var v = null; if (x.status === 200) { try { v = JSON.parse(x.responseText); } catch (e) {} } end(v); };
+    x.onerror = x.ontimeout = function () { end(null); };
+    if (body) x.setRequestHeader('content-type', 'application/json');
+    x.send(body ? JSON.stringify(body) : null);
+  }
+
+  // ---------- talking to the control page ----------
+  var beatTimer = 0, busy = false, again = false;
+  function checkIn() {
+    if (busy) { again = true; return; }
+    busy = true; clearTimeout(beatTimer);
+    var wait = added === false ? (now() - started < 30 * 60000 ? 10 : 60) : (night() ? NIGHT_BEAT : DAY_BEAT);
+    send('POST', '/api/tv/checkin', {
+      id: id, app: isApp, engine: engine, model: given.model || '', size: window.innerWidth + 'x' + window.innerHeight, next: wait,
+      showing: cur >= 0 && S[cur] ? S[cur].name : '',
+      locked: S.filter(function (s) { return state[s.id] === 'locked'; }).map(function (s) { return s.name; })
+    }, function (v) {
+      busy = false;
+      if (v) take(v, false);
+      else if (added === null && !S.length) panel('Connecting', '', 'Waiting for the internet. This TV keeps trying on its own.');
+      if (added === false) wait = Math.min(wait, now() - started < 30 * 60000 ? 10 : 60);
+      if (!v) wait = Math.min(wait, 30);
+      beatTimer = setTimeout(checkIn, again ? 500 : wait * 1000); again = false;
+    });
+  }
+  function soon() { clearTimeout(beatTimer); beatTimer = setTimeout(checkIn, 1500); }
+  function poll() {
+    setTimeout(poll, (night() ? NIGHT_POLL : DAY_POLL) * 1000 * (0.9 + Math.random() * 0.2));
+    if (!added) return;
+    send('GET', '/api/tv/rev', null, function (v) { if (v && newer(v.rev, rev)) checkIn(); });
+  }
+
+  function take(v, fromMemory) {
+    var was = added;
+    added = !!v.added; if (v.rev) rev = v.rev;
+    if (!added) {
+      code = v.code || code; save('lewis-tv-last', ''); clearAll(); S = []; pairing(); return;
+    }
+    tvName = v.name;
+    if (!fromMemory) save('lewis-tv-last', JSON.stringify({ added: true, name: v.name, rev: v.rev, screens: v.screens }));
+    if (v.cmd && v.cmd.at > lastCmd) {
+      lastCmd = v.cmd.at; save('lewis-tv-cmd', lastCmd);
+      if (v.cmd.age < 10 * 60000) {
+        if (v.cmd.type === 'reload') { location.reload(); return; }
+        if (v.cmd.type === 'identify') identify();
+      }
+    }
+    var same = JSON.stringify(v.screens) === JSON.stringify(S);
+    if (same && was) { if (!S.length) nothing(); return; }
+    var showing = cur >= 0 && S[cur] ? S[cur].id : '';
+    // keep screens that haven't changed, drop the rest
+    var keep = {};
+    v.screens.forEach(function (s) { if (els[s.id] && els[s.id].url === s.url) keep[s.id] = 1; });
+    var old = Object.keys(els).filter(function (k) { return !keep[k]; });
+    S = v.screens; state = pick(state, keep);
+    if (!S.length) { clearAll(); nothing(); return; }
+    var at = 0;
+    for (var i = 0; i < S.length; i++) if (S[i].id === showing && keep[showing]) at = i;
+    old.forEach(function (k) { if (k === showing) { var e = els[k]; delete els[k]; setTimeout(function () { gone(e.el); }, 1500); } else drop(k); });
+    if (S.length <= KEEP) S.forEach(function (s, i) { ensure(i); });
+    $('panel').className = '';
+    show(at);
+    if (!fromMemory) soon();
+  }
+  function pick(o, keep) { var n = {}; Object.keys(o).forEach(function (k) { if (keep[k]) n[k] = o[k]; }); return n; }
+
+  // ---------- screens ----------
+  function make(s) {
+    var t = /\.(png|jpe?g|webp|gif)(\?|$)/i.test(s.url) ? 'img' : /\.(mp4|webm)(\?|$)/i.test(s.url) ? 'video' : 'iframe';
+    var e = document.createElement(t);
+    e.className = 'scr';
+    if (t === 'video') { e.muted = e.autoplay = e.loop = true; e.setAttribute('playsinline', ''); }
+    if (t === 'iframe') { e.title = s.name; e.setAttribute('allow', 'autoplay'); }
+    e.src = s.url;
+    document.body.insertBefore(e, $('panel'));
+    return e;
+  }
+  function ensure(i) { var s = S[i]; if (!els[s.id]) els[s.id] = { el: make(s), url: s.url, at: now() }; return els[s.id]; }
+  function gone(el) { if (el.parentNode) { if (el.tagName !== 'IMG') el.src = 'about:blank'; el.parentNode.removeChild(el); } }
+  function drop(k) { if (els[k]) { gone(els[k].el); delete els[k]; } }
+  function clearAll() { clearTimeout(timer); clearTimeout(ahead); Object.keys(els).forEach(drop); state = {}; cur = -1; }
+
+  // Load a fresh copy out of sight and swap it in, so a wall TV never goes black for an update
+  function refresh(i) {
+    var s = S[i], had = els[s.id]; if (!had) return;
+    had.at = now();
+    var fresh = make(s), done = false;
+    function swap() {
+      if (done) return; done = true;
+      if (els[s.id] !== had) { gone(fresh); return; }
+      els[s.id] = { el: fresh, url: s.url, at: now() };
+      if (S[cur] && S[cur].id === s.id) fresh.className = 'scr on';
+      setTimeout(function () { gone(had.el); }, 1500);
+    }
+    fresh.onload = fresh.onloadeddata = function () { setTimeout(swap, 4000); };
+    fresh.onerror = function () { if (!done) { done = true; gone(fresh); } };
+  }
+
+  function bad(i) { var v = state[S[i].id]; return v === 'locked' || v === 'empty'; }
+  function after(i) { for (var k = 1; k <= S.length; k++) if (!bad((i + k) % S.length)) return (i + k) % S.length; return (i + 1) % S.length; }
+
+  function show(i, secs) {
+    clearTimeout(timer); clearTimeout(ahead);
+    if (!S.length) return;
+    cur = i;
+    var e = ensure(i).el, s = S[i];
+    Object.keys(els).forEach(function (k) { els[k].el.className = els[k].el === e ? 'scr on' : 'scr'; });
+    if (s.restart) { e.style.height = 'calc(100% - 1px)'; setTimeout(function () { e.style.height = ''; }, 100); }   // the board starts its scroll over
+    if (S.length === 1) return;
+    var t = secs || s.dwell;
+    if (S.length > KEEP) {
+      setTimeout(function () { S.forEach(function (x, j) { if (j !== cur && j !== after(cur)) drop(x.id); }); }, 1500);
+      ahead = setTimeout(function () { ensure(after(cur)); }, Math.max(0, t - AHEAD) * 1000);
+    }
+    timer = setTimeout(function () { show(after(cur)); }, t * 1000);
+  }
+
+  // Password boards say whether they are locked, empty or ready
+  window.addEventListener('message', function (ev) {
+    var v = ev.data && (ev.data.lfsService || ev.data.managerBoard);
+    if (!v) return;
+    for (var i = 0; i < S.length; i++) {
+      var h = els[S[i].id];
+      if (!h || h.el.contentWindow !== ev.source) continue;
+      if (S[i].url.indexOf(ev.origin + '/') !== 0) return;
+      var was = state[S[i].id]; state[S[i].id] = v;
+      if (was === v) return;
+      if (v === 'locked') soon();
+      if (i === cur && bad(i) && after(i) !== i && !bad(after(i))) show(after(i));
+      else if (S.length > KEEP && bad(i) && i !== cur) ensure(after(cur));
+      else if (i === cur && v === 'locked') { try { h.el.focus(); } catch (e) {} }   // the remote's number keys reach the keypad
+      return;
+    }
+  });
+
+  setInterval(function () {
+    if (!online()) return;
+    for (var i = 0; i < S.length; i++) {
+      var h = els[S[i].id];
+      if (h && now() - h.at > REFRESH && h.el.tagName === 'IFRAME' && (i !== cur || S.length === 1)) { refresh(i); return; }
+    }
+  }, 60000);
+
+  // ---------- messages on the TV itself ----------
+  function panel(head, big, text, foot) {
+    $('head').textContent = head; $('code').textContent = big; $('code').style.display = big ? '' : 'none';
+    $('text').innerHTML = text; $('foot').textContent = foot || ''; $('panel').className = 'on';
+  }
+  function pairing() {
+    panel('Add this TV', code, 'On your phone or computer, open <b>' + location.host + '/control</b><br>and choose this code under <b>Add a TV</b>.',
+      isApp ? '' : 'Press OK on the remote for full screen.');
+  }
+  function nothing() { panel(tvName, '', 'This TV is ready. Pick its screens at <b>' + location.host + '/control</b>.'); }
+  function identify() {
+    $('who').firstChild.textContent = tvName; $('who').className = 'on';
+    setTimeout(function () { $('who').className = ''; }, 20000);
+  }
+
+  // ---------- remote ----------
+  function full() {
+    if (isApp || document.fullscreenElement || document.webkitFullscreenElement) return;
+    var d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen;
+    if (f) { try { var p = f.call(d); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
+  }
+  function key(c) {
+    if (S.length > 1 && c === 39) show((cur + 1) % S.length, 120);
+    else if (S.length > 1 && c === 37) show((cur + S.length - 1) % S.length, 120);
+    else if (c === 13) full();
+  }
+  window.addEventListener('keydown', function (e) { key(e.keyCode); });
+  window.addEventListener('click', full);
+
+  // ---------- running inside the TV app ----------
+  if (window.parent !== window) {
+    window.addEventListener('message', function (e) { if (e.source === window.parent && e.data && e.data.lewisKey) key(e.data.lewisKey); });
+    var tell = function () { window.parent.postMessage({ lewisTv: 'alive' }, '*'); };
+    tell(); setInterval(tell, 20000);
+  }
+
+  // Fresh start around 4 AM, spread out across the TVs, and only while the internet is up
+  (function () {
+    var t = new Date(); t.setHours(4, Math.floor(Math.random() * 20), 0, 0); if (t <= new Date()) t.setDate(t.getDate() + 1);
+    function go() { if (online()) location.reload(); else setTimeout(go, 10 * 60000); }
+    setTimeout(go, t - new Date());
+  })();
+
+  // Start with the last known screens right away, then check for changes
+  try { var last = JSON.parse(load('lewis-tv-last') || 'null'); if (last && last.added) take(last, true); } catch (e) {}
+  if (added === null) panel('Starting', '', '');
+  checkIn();
+  setTimeout(poll, 5000);
+})();
+</script>
+</body>
+</html>

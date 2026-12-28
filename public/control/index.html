@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TV Control · Lewis Automotive Group</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{--panel:#111113;--panel2:#1a1a1d;--line:#2c2c31;--mute:#a3a3aa;--red:#e3262d;--redhi:#f0454b;--green:#3ecf72;--amber:#f6c21c;
+  --cond:'Barlow Condensed','Arial Narrow',sans-serif;--body:'Barlow','Segoe UI',Arial,sans-serif}
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;background:#000;color:#fff;font:400 16px/1.45 var(--body);-webkit-text-size-adjust:100%}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:1360px;margin:0 auto;padding:24px 24px 120px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);font-weight:600;white-space:nowrap}
+.btn:hover{border-color:#55555c}
+.btn.go{background:var(--red);border-color:var(--red)}.btn.go:hover{background:var(--redhi);border-color:var(--redhi)}
+.btn:disabled{opacity:.45;cursor:default}
+.link{min-height:36px;padding:0 4px;color:var(--mute);font-weight:500}.link:hover{color:#fff}
+.link.bad:hover{color:var(--redhi)}
+input[type=text],input[type=url],input[type=password],input[type=number],select{width:100%;min-height:44px;padding:0 12px;background:#000;border:1px solid #44444b;border-radius:8px}
+label.f{display:block;margin:0 0 14px;font-weight:500}label.f span{display:block;margin-bottom:5px;color:var(--mute);font-size:15px}
+.err{color:#ff8a8e;min-height:1.45em;margin:6px 0 0}
+input[type=checkbox]{width:22px;height:22px;margin:0;accent-color:var(--red);flex:none;cursor:pointer}
+
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{border-left:5px solid var(--red);padding-left:14px;margin-right:auto;line-height:1}
+.brand span{font:600 15px var(--cond);letter-spacing:.16em;color:#ccc;text-transform:uppercase}
+.brand h1{margin:5px 0 0;font:700 40px/1 var(--cond);text-transform:uppercase}
+nav{display:flex;gap:24px;margin:26px 0 20px;border-bottom:1px solid var(--line)}
+nav button{padding:10px 0 12px;font:600 22px var(--cond);color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-1px}
+nav .out{margin-left:auto;font:500 16px var(--body)}nav .out:hover{color:#fff}
+nav button[aria-current=true]{color:#fff;border-color:var(--red)}
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.chip{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:999px;color:var(--mute);font-weight:500}
+.chip[aria-pressed=true]{background:#fff;border-color:#fff;color:#000}
+.bar .sum{margin-left:auto;color:var(--mute)}
+.note{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px;padding:12px 16px;border:1px solid #6b5710;border-radius:10px;background:#1c1705}
+.note b{font:700 24px var(--cond);letter-spacing:.1em}
+.note .btn{margin-left:auto}
+
+.tvs{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px}
+.tv{display:flex;flex-direction:column;padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.tv.sel{border-color:var(--red)}
+.tv .top{display:flex;gap:12px;align-items:flex-start}
+.tv h2{margin:0;font:700 25px/1.1 var(--cond);overflow-wrap:anywhere}
+.tv .st{color:var(--mute);font-size:15px}
+.live{display:flex;align-items:baseline;gap:8px;margin:12px 0 10px;font-weight:500}
+.dot{flex:none;width:10px;height:10px;border-radius:50%;background:#66666d}.dot.on{background:var(--green)}
+.off{color:var(--mute)}
+.tv ol{margin:0 0 12px;padding:0;list-style:none;color:#d6d6da;font-size:15px}
+.tv li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid #222226}
+.tv li i{font-style:normal;color:var(--mute);white-space:nowrap}
+.warn{margin:0 0 12px;padding:8px 10px;border-radius:8px;background:#1c1705;color:#ffdd6b;font-size:15px}
+.tv .acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:auto}.tv .acts .btn{padding:0 13px;margin-right:auto}
+.empty{padding:52px 20px;text-align:center;color:var(--mute);border:1px dashed #3a3a40;border-radius:12px}
+.empty h2{margin:0 0 6px;font:700 30px var(--cond);color:#fff}.empty .btn{margin-top:16px;color:#fff}
+
+#pickbar{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:10px;padding:10px 10px 10px 18px;background:#232327;border:1px solid #4a4a51;border-radius:14px;box-shadow:0 10px 40px #000}
+#pickbar b{white-space:nowrap;margin-right:4px}
+
+.rows{border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.row{display:flex;align-items:center;gap:16px;padding:13px 16px;border-top:1px solid var(--line)}.row:first-child{border-top:0}
+.row .n{flex:1;min-width:0}.row .n b{display:block;font:600 21px/1.15 var(--cond)}.row .n span{color:var(--mute);font-size:15px}
+.row a{color:var(--mute)}.row a:hover{color:#fff}
+.sec{margin:26px 0 10px;font:700 24px var(--cond)}
+
+dialog{width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border:1px solid #3a3a40;border-radius:14px;background:var(--panel);color:#fff}
+dialog::backdrop{background:rgba(0,0,0,.72)}
+dialog form,dialog .in{display:flex;flex-direction:column;max-height:calc(100dvh - 26px)}
+.dh{padding:18px 20px 12px}.dh h2{margin:0;font:700 30px/1.1 var(--cond)}.dh p{margin:6px 0 0;color:var(--mute)}
+.db{padding:6px 20px 14px;overflow-y:auto}
+.df{display:flex;justify-content:flex-end;gap:10px;padding:14px 20px;border-top:1px solid var(--line)}
+.df .err{margin:0 auto 0 0;align-self:center}
+.steps{margin:0 0 18px;padding-left:20px;color:#d6d6da}.steps b{color:#fff}
+#d-screens{width:min(760px,calc(100vw - 24px))}
+.db h3{margin:16px 0 6px;font:600 20px var(--cond)}
+.q{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.q .t{flex:1;min-width:0;font-weight:500}.q .t span{display:block;color:var(--mute);font-weight:400;font-size:14px}
+.q input{width:76px;text-align:right}.q .u{color:var(--mute);font-size:15px}
+.ic{width:40px;height:40px;border:1px solid var(--line);border-radius:8px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.ic:hover{border-color:#6a6a72}.ic:disabled{opacity:.3;cursor:default}.ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#code{font:700 34px var(--cond);letter-spacing:.2em;text-transform:uppercase;min-height:60px;text-align:center}
+#toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:20;padding:11px 18px;border-radius:10px;background:#fff;color:#000;font-weight:600;max-width:calc(100vw - 32px)}
+
+#gate{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px}
+#gate form{width:min(380px,100%)}#gate .brand{margin-bottom:28px}
+#gate .btn{width:100%;margin-top:4px}
+@media (max-width:640px){
+  .wrap{padding:16px 14px 130px}.brand h1{font-size:30px}.brand span{font-size:13px}
+  .bar .sum{margin:4px 0 0;width:100%}
+  #pickbar{left:12px;right:12px;bottom:12px;transform:none;flex-wrap:wrap}#pickbar .go{flex:1}
+  .row{flex-wrap:wrap}.row .n{flex-basis:100%}
+  .q:not(.a){flex-wrap:wrap}.q:not(.a) .t{flex-basis:100%}
+}
+@media (prefers-reduced-motion:no-preference){.tv,.btn,.chip{transition:border-color .15s,background .15s}}
+</style>
+</head>
+<body>
+<div id="gate" hidden>
+  <form id="f-gate">
+    <div class="brand"><span>Lewis Automotive Group</span><h1>TV Control</h1></div>
+    <label class="f"><span>Control code</span><input type="password" id="pin" inputmode="numeric" autocomplete="current-password" maxlength="12"></label>
+    <button class="btn go">Open</button><p class="err" id="e-gate" role="alert"></p>
+  </form>
+</div>
+
+<div class="wrap" id="app" hidden>
+  <header>
+    <div class="brand"><span>Lewis Automotive Group</span><h1>TV Control</h1></div>
+    <button class="btn go" id="b-add">Add a TV</button>
+  </header>
+  <nav><button data-tab="tvs" aria-current="true">TVs</button><button data-tab="lib" aria-current="false">Screens</button><button class="out" id="b-lock">Sign out</button></nav>
+  <section id="t-tvs">
+    <div id="waiting"></div>
+    <div class="bar" id="chips"></div>
+    <div id="list"></div>
+  </section>
+  <section id="t-lib" hidden></section>
+</div>
+
+<div id="pickbar" hidden><b id="p-n"></b><button class="btn go" id="p-screens">Choose screens</button><button class="btn" id="p-reload">Reload</button><button class="link" id="p-clear">Clear</button></div>
+<div id="toast" role="status" hidden></div>
+
+<dialog id="d-add"><form method="dialog" id="f-add">
+  <div class="dh"><h2>Add a TV</h2></div>
+  <div class="db">
+    <ol class="steps"><li>On the TV, open the Lewis Boards app, or the web browser at <b id="tvurl"></b>.</li><li>The TV shows a 5-character code. Enter it here.</li></ol>
+    <label class="f"><span>Code on the TV</span><input type="text" id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+    <label class="f"><span>Name, such as "Service lounge" or "Sales tower"</span><input type="text" id="a-name" maxlength="40" autocomplete="off"></label>
+    <label class="f"><span>Store</span><select id="a-store"></select></label>
+  </div>
+  <div class="df"><p class="err" id="e-add" role="alert"></p><button class="btn" type="button" data-close>Cancel</button><button class="btn go">Add TV</button></div>
+</form></dialog>
+
+<dialog id="d-screens"><form method="dialog" id="f-screens">
+  <div class="dh"><h2 id="s-title"></h2><p id="s-sub"></p></div>
+  <div class="db"><div id="s-on"></div><div id="s-all"></div></div>
+  <div class="df"><p class="err" id="e-screens" role="alert"></p><button class="btn" type="button" data-close>Cancel</button><button class="btn go" id="s-go"></button></div>
+</form></dialog>
+
+<dialog id="d-edit"><form method="dialog" id="f-edit">
+  <div class="dh"><h2>Edit TV</h2></div>
+  <div class="db"><label class="f"><span>Name</span><input type="text" id="n-name" maxlength="40" autocomplete="off"></label><label class="f"><span>Store</span><select id="n-store"></select></label></div>
+  <div class="df"><button class="link bad" type="button" data-do="remove" style="margin-right:auto">Remove TV</button><p class="err" id="e-edit" role="alert"></p><button class="btn" type="button" data-close>Cancel</button><button class="btn go">Save</button></div>
+</form></dialog>
+
+<dialog id="d-new"><form method="dialog" id="f-new">
+  <div class="dh"><h2>Add a screen</h2><p>Any web page, picture or video with an https:// address.</p></div>
+  <div class="db">
+    <label class="f"><span>Name</span><input type="text" id="w-name" maxlength="40" autocomplete="off"></label>
+    <label class="f"><span>Web address</span><input type="url" id="w-url" placeholder="https://" autocomplete="off"></label>
+    <label class="f"><span>Seconds on screen</span><input type="number" id="w-dwell" min="10" max="3600" value="30"></label>
+  </div>
+  <div class="df"><p class="err" id="e-new" role="alert"></p><button class="btn" type="button" data-close>Cancel</button><button class="btn go">Add screen</button></div>
+</form></dialog>
+
+<dialog id="d-code"><form method="dialog" id="f-code">
+  <div class="dh"><h2 id="c-title"></h2><p>Saved once here, then every TV showing this board opens it without anyone typing.</p></div>
+  <div class="db"><label class="f"><span>5-digit code</span><input type="password" id="c-code" inputmode="numeric" maxlength="5" autocomplete="off"></label></div>
+  <div class="df"><p class="err" id="e-code" role="alert"></p><button class="btn" type="button" data-close>Cancel</button><button class="btn go">Save code</button></div>
+</form></dialog>
+
+<dialog id="d-ask"><form method="dialog" id="f-ask">
+  <div class="dh"><h2 id="k-title"></h2><p id="k-text"></p></div>
+  <div class="df"><p class="err" id="e-ask" role="alert"></p><button class="btn" type="button" data-close>Cancel</button><button class="btn go" id="k-go"></button></div>
+</form></dialog>
+
+<script>
+"use strict";
+const $=(id)=>document.getElementById(id), KEEP="lewis-tv-control";
+const esc=(s)=>String(s??"").replace(/[&<>"']/g,(c)=>"&#"+c.charCodeAt(0)+";");
+const count=(n,w)=>`${n} ${w}${n===1?"":"s"}`;
+let key=null, D=null, store="", picked=new Set(), tab="tvs", timer=0;
+try{key=localStorage.getItem(KEEP)}catch{}
+const remember=(v)=>{key=v;try{v?localStorage.setItem(KEEP,v):localStorage.removeItem(KEEP)}catch{}};
+
+async function call(body){
+  let r;
+  try{r=await fetch("/api/control",{method:"POST",headers:{"content-type":"application/json",...(key?{"x-control-token":key}:{})},body:JSON.stringify(body)})}
+  catch{throw new Error("No connection. Check the internet and try again.")}
+  const out=await r.json().catch(()=>({}));
+  if(r.status===401&&body.do!=="unlock"){signOut();throw new Error("Enter your code again.")}
+  if(!r.ok)throw new Error(out.error||"Something went wrong. Try again.");
+  return out;
+}
+async function act(body,done){D=await call(body);draw();if(done)toast(done)}
+function toast(t){$("toast").textContent=t;$("toast").hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{$("toast").hidden=true},3500)}
+
+function signOut(){remember(null);clearInterval(timer);D=null;picked.clear();document.querySelectorAll("dialog[open]").forEach((d)=>d.close());$("app").hidden=$("pickbar").hidden=true;$("gate").hidden=false;$("pin").value="";$("pin").focus()}
+async function open(){
+  D=await call({do:"state"});
+  $("gate").hidden=true;$("app").hidden=false;$("tvurl").textContent=location.host+"/tv";
+  for(const s of ["a-store","n-store"])$(s).innerHTML=D.stores.map((x)=>`<option>${esc(x)}</option>`).join("");
+  draw();clearInterval(timer);
+  timer=setInterval(async()=>{if(document.hidden||!key)return;try{D=await call({do:"state"});draw()}catch{}},15000);
+}
+
+const board=(id)=>D.boards.find((b)=>b.id===id);
+const isOn=(t)=>t.seen&&D.now-t.seen.at<(t.seen.next+180)*1000;
+const when=(ms)=>{const d=new Date(ms),today=new Date(D.now).toDateString()===d.toDateString();return (today?"":d.toLocaleDateString("en-US",{month:"short",day:"numeric"})+", ")+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})};
+
+function card(t){
+  const on=isOn(t), s=t.seen, warn=[];
+  if(s&&s.locked.length)warn.push(`Needs a code for ${s.locked.map(esc).join(" and ")}. Save it under Screens.`);
+  if(s&&s.engine&&+s.engine<80)warn.push("This TV's built-in web software is from 2021 or earlier. Most boards won't load on it.");
+  return `<article class="tv${picked.has(t.id)?" sel":""}">
+    <div class="top"><input type="checkbox" data-pick="${esc(t.id)}" aria-label="Select ${esc(t.name)}"${picked.has(t.id)?" checked":""}><div><h2>${esc(t.name)}</h2><span class="st">${esc(t.store)}${s?s.app?" · TV app":" · web browser":""}</span></div></div>
+    <div class="live${on?"":" off"}"><span class="dot${on?" on":""}"></span><span>${on?(s.showing?"Showing "+esc(s.showing):"Online"):s?"Offline since "+when(s.at):"Not seen yet"}</span></div>
+    ${warn.map((w)=>`<p class="warn">${w}</p>`).join("")}
+    <ol>${t.screens.map((x)=>board(x.id)?`<li>${esc(board(x.id).name)}<i>${t.screens.length>1?x.dwell+" sec":"always on"}</i></li>`:"").join("")||"<li>No screens picked yet</li>"}</ol>
+    <div class="acts"><button class="btn" data-do="screens" data-id="${esc(t.id)}">Choose screens</button><button class="link" data-do="identify" data-id="${esc(t.id)}">Find</button><button class="link" data-do="rename" data-id="${esc(t.id)}">Edit</button></div>
+  </article>`;
+}
+const shown=()=>D.tvs.filter((t)=>!store||t.store===store).sort((a,b)=>D.stores.indexOf(a.store)-D.stores.indexOf(b.store)||a.name.localeCompare(b.name,"en",{numeric:true}));
+
+function draw(){
+  if(!D)return;
+  for(const id of [...picked])if(!D.tvs.some((t)=>t.id===id))picked.delete(id);
+  document.querySelectorAll("nav [data-tab]").forEach((b)=>b.setAttribute("aria-current",b.dataset.tab===tab));
+  $("t-tvs").hidden=tab!=="tvs";$("t-lib").hidden=tab!=="lib";
+  $("waiting").innerHTML=D.waiting.map((w)=>`<div class="note"><b>${esc(w.code)}</b><span>is waiting to be added${w.model?" · "+esc(w.model):""}</span><button class="btn" data-do="claim" data-code="${esc(w.code)}">Add this TV</button></div>`).join("");
+  const list=shown(), all=list.length&&list.every((t)=>picked.has(t.id));
+  $("chips").innerHTML=D.tvs.length?["",...D.stores].map((s)=>`<button class="chip" data-store="${esc(s)}" aria-pressed="${s===store}">${s||"All stores"} ${D.tvs.filter((t)=>!s||t.store===s).length}</button>`).join("")+(list.length?`<button class="link" data-do="all">${all?"Select none":"Select all"}</button>`:"")+`<span class="sum">${list.filter(isOn).length} of ${count(list.length,"TV")} online</span>`:"";
+  $("list").innerHTML=list.length?`<div class="tvs">${list.map(card).join("")}</div>`:`<div class="empty"><h2>${D.tvs.length?"No TVs at this store yet":"No TVs yet"}</h2>Open the TV page on a TV once, then run it from here.<br><button class="btn go" data-do="add">Add a TV</button></div>`;
+  $("pickbar").hidden=!picked.size||tab!=="tvs";$("p-n").textContent=count(picked.size,"TV")+" selected";
+  $("t-lib").innerHTML=`<button class="btn" data-do="new">Add a screen</button>`+["Sales","Service","Other"].map((g)=>{const bs=D.boards.filter((b)=>b.group===g);return bs.length?`<h2 class="sec">${g}</h2><div class="rows">${bs.map((b)=>{const n=D.tvs.filter((t)=>t.screens.some((s)=>s.id===b.id)).length;return `<div class="row"><div class="n"><b>${esc(b.name)}</b><span>${esc(b.sub||b.url)}</span></div><span class="off">${n?"On "+count(n,"TV"):"Not in use"}</span>${b.password?`<button class="btn" data-do="code" data-id="${esc(b.id)}">${b.saved?"Change code":"Save code"}</button>`:""}<a href="${esc(b.url)}" target="_blank" rel="noopener">Open</a>${b.extra?`<button class="link bad" data-do="drop" data-id="${esc(b.id)}">Remove</button>`:""}</div>`}).join("")}</div>`:""}).join("");
+}
+
+/* ---------- choosing screens ---------- */
+let queue=[], target=[];
+const ICON={up:'<svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',down:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></svg>',x:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',add:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>'};
+function choose(ids){
+  target=ids;const tvs=ids.map((i)=>D.tvs.find((t)=>t.id===i)).filter(Boolean);if(!tvs.length)return;
+  const alike=tvs.every((t)=>JSON.stringify(t.screens)===JSON.stringify(tvs[0].screens));
+  queue=alike?tvs[0].screens.filter((s)=>board(s.id)).map((s)=>({...s})):[];
+  $("s-title").textContent=tvs.length===1?"Screens for "+tvs[0].name:"Screens for "+count(tvs.length,"TV");
+  $("s-sub").textContent=tvs.length===1?"One screen stays up all the time. Two or more take turns.":alike?"These TVs all show the same screens now.":"These TVs show different screens now. What you pick replaces them all.";
+  $("s-go").textContent=tvs.length===1?"Send to TV":"Send to "+count(tvs.length,"TV");
+  $("e-screens").textContent="";drawQueue();$("d-screens").showModal();
+}
+function drawQueue(){
+  $("s-on").innerHTML="<h3>Plays in this order</h3>"+(queue.map((s,i)=>`<div class="q"><div class="t">${esc(board(s.id).name)}</div><input type="number" min="10" max="3600" value="${s.dwell}" data-sec="${i}" aria-label="Seconds for ${esc(board(s.id).name)}"${queue.length<2?" disabled":""}><span class="u">sec</span><button type="button" class="ic" data-mv="${i},-1" aria-label="Move up"${i?"":" disabled"}>${ICON.up}</button><button type="button" class="ic" data-mv="${i},1" aria-label="Move down"${i<queue.length-1?"":" disabled"}>${ICON.down}</button><button type="button" class="ic" data-out="${i}" aria-label="Take off">${ICON.x}</button></div>`).join("")||'<div class="q off">Nothing yet. Add screens below.</div>');
+  const rest=D.boards.filter((b)=>!queue.some((s)=>s.id===b.id));
+  $("s-all").innerHTML=["Sales","Service","Other"].map((g)=>{const bs=rest.filter((b)=>b.group===g);return bs.length?`<h3>${g}</h3>`+bs.map((b)=>`<div class="q a"><div class="t">${esc(b.name)}<span>${esc(b.sub||b.url)}</span></div><button type="button" class="ic" data-in="${esc(b.id)}" aria-label="Add ${esc(b.name)}">${ICON.add}</button></div>`).join(""):""}).join("");
+}
+$("f-screens").addEventListener("click",(e)=>{
+  const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+  if(d.in){const x=board(d.in);queue.push({id:x.id,dwell:x.dwell})}
+  else if(d.out)queue.splice(+d.out,1);
+  else if(d.mv){const [i,m]=d.mv.split(",").map(Number);[queue[i],queue[i+m]]=[queue[i+m],queue[i]]}
+  else return;
+  drawQueue();
+});
+$("f-screens").addEventListener("change",(e)=>{const i=e.target.dataset.sec;if(i!==undefined){queue[i].dwell=Math.min(3600,Math.max(10,Math.round(+e.target.value)||30));e.target.value=queue[i].dwell}});
+
+/* ---------- dialogs ---------- */
+function form(id,err,run){$(id).addEventListener("submit",async(e)=>{e.preventDefault();const go=$(id).querySelector(".go");$(err).textContent="";go.disabled=true;try{await run();$(id).closest("dialog").close()}catch(x){$(err).textContent=x.message}finally{go.disabled=false}})}
+document.querySelectorAll("[data-close]").forEach((b)=>b.addEventListener("click",()=>b.closest("dialog").close()));
+let current=null, askRun=null;
+function add(code){$("code").value=code||"";$("a-name").value="";if(store)$("a-store").value=store;$("e-add").textContent="";$("d-add").showModal();$(code?"a-name":"code").focus()}
+function ask(title,text,go,run){$("k-title").textContent=title;$("k-text").textContent=text;$("k-go").textContent=go;$("e-ask").textContent="";askRun=run;$("d-ask").showModal()}
+form("f-add","e-add",async()=>{
+  const name=$("a-name").value.trim(), had=new Set(D.tvs.map((t)=>t.id));
+  await act({do:"add",code:$("code").value.trim(),name,store:$("a-store").value});
+  const t=D.tvs.find((x)=>!had.has(x.id));if(t)setTimeout(()=>choose([t.id]),0);
+});
+form("f-screens","e-screens",()=>act({do:"screens",ids:target,screens:queue},`Sent to ${count(target.length,"TV")}. ${target.length===1?"It changes":"They change"} within about a minute.`).then(()=>{picked.clear();draw()}));
+form("f-edit","e-edit",()=>act({do:"rename",ids:[current],name:$("n-name").value,store:$("n-store").value},"Saved"));
+form("f-new","e-new",()=>act({do:"addBoard",name:$("w-name").value,url:$("w-url").value,dwell:$("w-dwell").value},"Screen added"));
+form("f-code","e-code",()=>act({do:"saveCode",id:current,code:$("c-code").value},"Code saved"));
+form("f-ask","e-ask",()=>askRun());
+$("f-gate").addEventListener("submit",async(e)=>{e.preventDefault();$("e-gate").textContent="";try{remember((await call({do:"unlock",pin:$("pin").value.trim()})).token);await open()}catch(x){$("e-gate").textContent=x.message}});
+
+document.addEventListener("click",(e)=>{
+  const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+  if(d.tab){tab=d.tab;draw()}
+  else if(d.store!==undefined){store=d.store;draw()}
+  else if(d.do==="all"){const l=shown(),all=l.every((t)=>picked.has(t.id));l.forEach((t)=>all?picked.delete(t.id):picked.add(t.id));draw()}
+  else if(d.do==="add"||b.id==="b-add")add();
+  else if(d.do==="claim")add(d.code);
+  else if(d.do==="screens")choose([d.id]);
+  else if(d.do==="identify")act({do:"command",cmd:"identify",ids:[d.id]},"That TV will show its name within about a minute").catch((x)=>toast(x.message));
+  else if(d.do==="rename"){const t=D.tvs.find((x)=>x.id===d.id);current=d.id;$("n-name").value=t.name;$("n-store").value=t.store;$("e-edit").textContent="";$("d-edit").showModal()}
+  else if(d.do==="remove"){const t=D.tvs.find((x)=>x.id===current);$("d-edit").close();ask(`Remove ${t.name}?`,"It stops playing and shows its code again, so you can add it back later.","Remove TV",()=>act({do:"remove",ids:[t.id]},"TV removed"))}
+  else if(d.do==="new"){["w-name","w-url"].forEach((i)=>$(i).value="");$("w-dwell").value=30;$("e-new").textContent="";$("d-new").showModal()}
+  else if(d.do==="drop"){const x=board(d.id);ask(`Remove ${x.name}?`,"It comes off every TV that shows it.","Remove screen",()=>act({do:"removeBoard",id:d.id},"Screen removed"))}
+  else if(d.do==="code"){current=d.id;$("c-title").textContent="Code for "+board(d.id).name;$("c-code").value="";$("e-code").textContent="";$("d-code").showModal()}
+  else if(b.id==="b-lock")signOut();
+  else if(b.id==="p-screens")choose([...picked]);
+  else if(b.id==="p-clear"){picked.clear();draw()}
+  else if(b.id==="p-reload")act({do:"command",cmd:"reload",ids:[...picked]},"Reloading within about a minute").then(()=>{picked.clear();draw()}).catch((x)=>toast(x.message));
+});
+document.addEventListener("change",(e)=>{const id=e.target.dataset.pick;if(id){e.target.checked?picked.add(id):picked.delete(id);draw()}});
+
+if(key)open().catch((x)=>{if(key){$("gate").hidden=false;$("e-gate").textContent=x.message}});else signOut();
+</script>
+</body>
+</html>

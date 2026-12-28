@@ -1,0 +1,142 @@
+import { randomUUID } from "node:crypto";
+import { STORES, bumpRev, clean, fleet, json, library, same, validId } from "../lib/fleet.mjs";
+import { LIMITS, allowed, configured, pin, startTry, token } from "../lib/access.mjs";
+
+const readAll = async (store, prefix) => {
+  const { blobs } = await store.list({ prefix });
+  const vals = await Promise.all(blobs.map((b) => store.get(b.key, { type: "json" })));
+  return blobs.map((b, i) => [b.key.slice(prefix.length), vals[i]]).filter((x) => x[1]);
+};
+const oops = (m, s = 400) => json({ error: m }, s);
+const pickStore = (s) => (STORES.includes(s) ? s : STORES[0]);
+const seconds = (n, d) => Math.min(3600, Math.max(10, Math.round(Number(n)) || d));
+
+function screensFrom(list, boards) {
+  return (Array.isArray(list) ? list : []).slice(0, 25).flatMap((s) => {
+    const b = boards.find((x) => x.id === (s && s.id));
+    return b ? [{ id: b.id, dwell: seconds(s.dwell, b.dwell) }] : [];
+  }).filter((s, i, a) => a.findIndex((x) => x.id === s.id) === i);
+}
+function webLink(v) {
+  let u;
+  try { u = new URL(String(v || "").trim()); } catch { return ""; }
+  return u.protocol === "https:" && !u.username && !u.password ? u.href : "";
+}
+
+// Some sites refuse to be shown inside another page; catch that here instead of on 50 TVs.
+async function refusesFrames(url) {
+  if (/\.(png|jpe?g|webp|gif|mp4|webm)(\?|$)/i.test(url)) return false;
+  try {
+    const r = await fetch(url, { signal: AbortSignal.timeout(6000) });
+    await r.body?.cancel();
+    const csp = r.headers.get("content-security-policy") || "", rule = /frame-ancestors([^;]*)/i.exec(csp);
+    return rule ? !/\*(\s|$)|https:(\s|$)/.test(rule[1].trim()) : Boolean(r.headers.get("x-frame-options"));
+  } catch { return false; }
+}
+
+async function state(store) {
+  const [tvs, seen, pending, lib] = await Promise.all([readAll(store, "tv/"), readAll(store, "seen/"), readAll(store, "pending/"), library(store)]);
+  const last = Object.fromEntries(seen), now = Date.now();
+  const stale = pending.filter(([, p]) => now - p.at > 2 * 86400000);
+  await Promise.all(stale.map(([k]) => store.delete("pending/" + k)));
+  return {
+    now, stores: STORES,
+    boards: lib.boards.map((b) => ({ id: b.id, name: b.name, sub: b.sub || "", group: b.group, url: b.url, dwell: b.dwell, password: !!b.password, extra: lib.extra.includes(b), saved: !!lib.codes[b.id] })),
+    tvs: tvs.map(([id, t]) => ({ id, name: t.name, store: t.store, screens: t.screens, seen: last[id] || null })),
+    waiting: pending.filter(([, p]) => now - p.at < 15 * 60000).map(([code, p]) => ({ code, at: p.at, model: p.model, app: p.app }))
+  };
+}
+
+// POST /api/control { do, ... }
+export default async (req, context) => {
+  let b = {};
+  try { b = (await req.json()) || {}; } catch {}
+
+  if (b.do === "unlock") {
+    if (!configured()) return oops("No code is set up yet. Add TV_CONTROL_PIN and TV_CONTROL_SECRET in Netlify and redeploy.", 503);
+    const typed = String(b.pin || "");
+    if (!/^\d{6,12}$/.test(typed)) return oops("Enter your full code.");
+    const t = await startTry(context?.ip);
+    if (t.blocked) return oops(t.blocked === "day" ? "Too many wrong tries today. Try again tomorrow." : `Too many wrong tries. Wait ${LIMITS.minutes} minutes.`, 429);
+    if (!same(typed, pin())) return oops("That code didn't work.", 401);
+    await t.clear();
+    return json({ token: token() });
+  }
+  if (!allowed(req)) return oops("Enter your code.", 401);
+
+  const store = fleet();
+  const lib = () => library(store);
+  const ids = (Array.isArray(b.ids) ? b.ids : []).filter(validId).slice(0, 200);
+  const each = async (change) => {
+    const got = await Promise.all(ids.map(async (id) => {
+      const tv = await store.get("tv/" + id, { type: "json" });
+      if (!tv) return false;
+      await store.setJSON("tv/" + id, { ...tv, ...change(tv) });
+      return true;
+    }));
+    return got.filter(Boolean).length;
+  };
+
+  switch (b.do) {
+    case "state": return json(await state(store));
+
+    case "add": {
+      const code = clean(b.code, 8).toUpperCase(), name = clean(b.name, 40);
+      if (!name) return oops("Give this TV a name.");
+      const p = /^[2-9B-Z]{5}$/.test(code) ? await store.get("pending/" + code, { type: "json" }) : null;
+      if (!p) return oops("No TV is showing that code. Check the code on the TV and try again.", 404);
+      await store.setJSON("tv/" + p.id, { name, store: pickStore(b.store), screens: screensFrom(b.screens, (await lib()).boards) });
+      await store.delete("pending/" + code);
+      break;
+    }
+    case "rename": {
+      const name = clean(b.name, 40);
+      if (!name) return oops("Give this TV a name.");
+      if (!(await each(() => ({ name, store: pickStore(b.store) })))) return oops("That TV was removed.", 404);
+      break;
+    }
+    case "screens": {
+      const screens = screensFrom(b.screens, (await lib()).boards);
+      if (!screens.length) return oops("Pick at least one screen.");
+      if (!(await each(() => ({ screens })))) return oops("Those TVs were removed.", 404);
+      break;
+    }
+    case "command": {
+      if (!["reload", "identify"].includes(b.cmd)) return oops("Unknown command.");
+      await each(() => ({ cmd: { type: b.cmd, at: Date.now() } }));
+      break;
+    }
+    case "remove":
+      await Promise.all(ids.flatMap((id) => [store.delete("tv/" + id), store.delete("seen/" + id)]));
+      break;
+
+    case "addBoard": {
+      const { extra, codes } = await lib();
+      const name = clean(b.name, 40), url = webLink(b.url);
+      if (!name) return oops("Give this screen a name.");
+      if (!url) return oops("Use a full web address that starts with https://");
+      if (await refusesFrames(url)) return oops("That website doesn't allow its pages to be shown on the TVs. If it has an \"embed\" link, try that instead.");
+      extra.push({ id: "x-" + randomUUID().slice(0, 8), name, sub: clean(b.sub, 60), group: "Other", url, dwell: seconds(b.dwell, 30) });
+      await store.setJSON("library", { extra, codes });
+      break;
+    }
+    case "removeBoard": {
+      const { extra, codes } = await lib();
+      await store.setJSON("library", { extra: extra.filter((x) => x.id !== b.id), codes });
+      break;
+    }
+    case "saveCode": {
+      const { extra, codes, boards } = await lib();
+      const x = boards.find((y) => y.id === b.id && y.password), v = String(b.code || "");
+      if (!x) return oops("That screen doesn't use a code.");
+      if (v && !/^\d{5}$/.test(v)) return oops("Enter all 5 digits.");
+      if (v) codes[x.id] = v; else delete codes[x.id];
+      await store.setJSON("library", { extra, codes });
+      break;
+    }
+    default: return oops("Unknown request.");
+  }
+  await bumpRev(store);
+  return json(await state(store));
+};
+export const config = { path: "/api/control", method: "POST" };
