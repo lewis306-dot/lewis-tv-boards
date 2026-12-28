@@ -49,7 +49,7 @@ export function sanitizeSettings(input, existing) {
 export async function loadSettings() {
   const store = screensaverStore();
   try {
-    const raw = await store.get(SETTINGS_KEY);
+    const raw = await store.get(SETTINGS_KEY, { type: "text" });
     if (!raw) return defaultSettings();
     const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
     return sanitizeSettings(parsed, defaultSettings());
@@ -61,7 +61,7 @@ export async function loadSettings() {
 export async function loadPhotoMeta() {
   const store = screensaverStore();
   try {
-    const raw = await store.get(PHOTO_META_KEY);
+    const raw = await store.get(PHOTO_META_KEY, { type: "text" });
     if (!raw) return null;
     return typeof raw === "string" ? JSON.parse(raw) : raw;
   } catch {
@@ -106,6 +106,6 @@ export async function publicSettings(now = new Date()) {
     ...settings,
     photoVersion: photoVersion || null,
     active: computeActive(settings, now),
-    photoUrl: photoVersion ? `/.netlify/functions/screensaver-photo?v=${photoVersion}` : null,
+    photoUrl: photoVersion ? `/api/screensaver-photo?v=${photoVersion}` : null,
   };
 }
