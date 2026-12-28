@@ -133,3 +133,15 @@ export function computeActive(settings, now = new Date()) {
   if (Array.isArray(settings.holidays) && settings.holidays.includes(date)) return true;
   return isInWindow(minutesInChicago(now), toMinutes(settings.start), toMinutes(settings.end));
 }
+
+export async function publicSettings(now = new Date()) {
+  const settings = await loadSettings();
+  const meta = await loadPhotoMeta();
+  const photoVersion = meta && meta.version ? meta.version : settings.photoVersion;
+  return {
+    ...settings,
+    photoVersion: photoVersion || null,
+    active: computeActive(settings, now),
+    photoUrl: photoVersion ? `/api/screensaver-photo?v=${photoVersion}` : null,
+  };
+}
