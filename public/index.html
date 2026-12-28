@@ -154,10 +154,11 @@ body:not(.live) .hftr .r{display:none}
     { name: "Lewis Manager Scoreboard",   sub: "All stores · sales & finance manager rankings", group: "Sales",   slug: "managers",  url: "https://lewis-manager-scoreboard.netlify.app/", dwell: 30, restart: true, password: true },
     { name: "Service Advisor Scoreboard", sub: "All stores · service advisor rankings",         group: "Service", slug: "advisors",  url: "https://advisor-scoreboard.netlify.app/?key=2233",          dwell: 45 },
     { name: "Lewis Ford Service Dashboard", sub: "Lewis Ford service · sales, ROs, MPI & ELR",  group: "Service", slug: "lfs-dashboard", url: "https://lfs-service-dashboard.netlify.app/", dwell: 60, restart: true, password: true },
+         { name: "Lewis CDJR Service Dashboard", sub: "Lewis CDJR service · sales, ROs, MPI & ELR",  group: "Service", slug: "cdjr-dashboard", url: "https://cdjr-service-dashboard.netlify.app/", dwell: 60, restart: true, password: true },
     { name: "Lewis Ford Tech Hours",      sub: "Lewis Ford service · technician flagged hours", group: "Service", slug: "lfs-tech",  url: "https://lfs-techboard.netlify.app/?key=2233",               dwell: 30 },
     { name: "Lewis CDJR Tech Hours",      sub: "Lewis CDJR service · technician flagged hours", group: "Service", slug: "cdjr-tech", url: "https://cdjr-techboard.netlify.app/?key=2233",              dwell: 30 },
     { name: "Lewis Ford Service Appts",   sub: "Lewis Ford service · today's appointments",     group: "Service", slug: "lfs-service", url: "https://lfs-salesdashboard.netlify.app/service.html", dwell: 90, restart: true, password: true },
-    { name: "CDJR Service Appts",        sub: "Lewis CDJR service · today's appointments",     group: "Service", slug: "cdjr-service", url: "https://cdjr-appointment-board.netlify.app/", dwell: 90, restart: true, password: true }
+  { name: "CDJR Service Appts",        sub: "Lewis CDJR service · today's appointments",     group: "Service", slug: "cdjr-service", url: "https://cdjr-appointment-board.netlify.app/", dwell: 90, restart: true, password: true }
   ];
   // restart: true = the board's scroll starts over (at the next upcoming appointment) each time it comes on screen
   // password: true = the board asks for its own password once per browser; the rotation skips it until it is unlocked and has data
@@ -181,7 +182,7 @@ body:not(.live) .hftr .r{display:none}
   window.addEventListener('message', function (e) {
     var i = -1;
     frames.forEach(function (f, j) { if (f.contentWindow === e.source) i = j; });
-    var v = e.data && (e.data.lfsService || e.data.managerBoard);
+    var v = e.data && (e.data.lfsService || e.data.managerBoard || e.data.cdjrService);
     if (i < 0 || !BOARDS[i].password || !v) return;
     if (e.origin !== new URL(BOARDS[i].url).origin) return;
     var was = state[i], onScreen = cur === i && mode !== 'home';
