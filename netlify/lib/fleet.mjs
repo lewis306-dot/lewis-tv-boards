@@ -10,7 +10,7 @@ import { BOARDS } from "./boards.mjs";
 //   rev             changes whenever the control page saves something; TVs watch this
 export const fleet = () => getStore({ name: "lewis-tv-fleet", consistency: "strong" });
 
-export const STORES = ["Lewis Ford", "Lewis CDJR", "Springdale Ford"];
+export const STORES = ["Lewis Ford", "Lewis CDJR", "Springdale Ford", "Supercenter", "Farm", "Commercial Truck Shop", "Recon"];
 export const env = (k) => (process.env[k] || "").trim();
 export const json = (body, status = 200, extra = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store", "x-robots-tag": "noindex", ...extra } });
