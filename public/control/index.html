@@ -106,8 +106,14 @@ dialog form,dialog .in{display:flex;flex-direction:column;max-height:calc(100dvh
 <div id="gate" hidden>
   <form id="f-gate">
     <div class="brand"><span>Lewis Automotive Group</span><h1>TV Control</h1></div>
-    <label class="f"><span>Control code</span><input type="password" id="pin" inputmode="numeric" autocomplete="current-password" maxlength="12"></label>
-    <button class="btn go">Open</button><p class="err" id="e-gate" role="alert"></p>
+    <label class="f"><span>Username</span><input type="text" id="uname" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32"></label>
+    <label class="f"><span>Password</span><input type="password" id="pin" autocomplete="current-password" maxlength="72"></label>
+    <button class="btn go">Sign in</button><p class="err" id="e-gate" role="alert"></p>
+    <button type="button" class="link" id="b-forgot" style="display:block;margin:6px auto 0">Forgot password?</button>
+    <div id="forgot" hidden style="margin-top:10px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:#d6d6da;font-size:15px">
+      <p style="margin:0 0 8px">Ask an admin to reset your password under <b>Users</b> in TV Control — they can set a new one for you in seconds.</p>
+      <p style="margin:0">No accounts yet, or you're the admin? Sign in with username <b>admin</b> and your existing control code as the password. That code is the one set in Netlify (lewis-tv-boards → Environment variables → TV_CONTROL_PIN), where you can also reveal or change it.</p>
+    </div>
   </form>
 </div>
 
@@ -116,13 +122,28 @@ dialog form,dialog .in{display:flex;flex-direction:column;max-height:calc(100dvh
     <div class="brand"><span>Lewis Automotive Group</span><h1>TV Control</h1></div>
     <button class="btn go" id="b-add">Add a TV</button>
   </header>
-  <nav><button data-tab="tvs" aria-current="true">TVs</button><button data-tab="lib" aria-current="false">Screens</button><button data-tab="settings">Settings</button><button class="out" id="b-lock">Sign out</button></nav>
+  <nav><button data-tab="tvs" aria-current="true">TVs</button><button data-tab="lib" aria-current="false">Screens</button><button data-tab="settings">Settings</button><button data-tab="users" id="nav-users" hidden>Users</button><button class="out" id="b-lock">Sign out</button></nav>
   <section id="t-tvs">
     <div id="waiting"></div>
     <div class="bar" id="chips"></div>
     <div id="list"></div>
   </section>
-  <section id="t-lib" hidden></section><section id="t-settings" hidden><div class="card"><h2>Screensaver</h2><p class="muted">The screensaver covers every TV in TV Control within about a minute of its start time.</p><label class="f"><span>Mode</span><span class="row"><label><input type="radio" name="s-mode" value="scheduled"> Scheduled</label><label><input type="radio" name="s-mode" value="on"> On now</label><label><input type="radio" name="s-mode" value="off"> Off</label></span></label><label class="f"><span>Start time</span><input type="time" id="s-start" value="20:00"></label><label class="f"><span>End time</span><input type="time" id="s-end" value="06:00"></label><label class="f"><span>Photo</span><img id="s-preview" alt="" hidden style="max-width:100%;border-radius:8px"><input type="file" id="s-file" accept="image/jpeg,image/png"></label><div class="row"><button class="btn" type="button" id="s-remove">Remove photo</button></div><div style="margin:0 0 14px"><span style="display:block;margin-bottom:5px;color:var(--mute);font-size:15px;font-weight:500">Day off</span><label style="display:flex;align-items:center;gap:8px;font-weight:400"><input type="checkbox" id="s-sundays"> Sundays are always a day off</label><label style="display:flex;align-items:center;gap:8px;font-weight:400;margin-top:8px"><input type="checkbox" id="s-clock"> Show clock</label><div style="margin-top:10px"><span style="display:block;margin-bottom:5px;color:var(--mute);font-size:15px">Holidays</span><span style="display:flex;gap:8px"><input type="date" id="s-holiday"><button class="btn" type="button" id="s-add-holiday">Add</button></span><ul id="s-holidays" style="list-style:none;padding:0;margin:8px 0 0"></ul></div></div><label class="f"><span>Headline</span><input type="text" id="s-headline" maxlength="120" value="Lewis Automotive Group"></label><label class="f"><span>Subtext</span><input type="text" id="s-subtext" maxlength="200"></label><div class="row"><button class="btn go" type="button" id="s-save">Save settings</button><span id="s-status" class="muted" role="status"></span></div></div></section>
+  <section id="t-lib" hidden></section>
+  <section id="t-users" hidden>
+    <div class="card" style="margin-bottom:18px"><h2 style="margin-top:0">People who can sign in</h2><p class="muted">Each person gets their own username and password. Turn someone off or remove them here and they lose access right away — nobody else's sign-in changes.</p><div id="u-list"></div></div>
+    <div class="card" style="margin-bottom:18px"><h2 style="margin-top:0">Add a person</h2>
+      <label class="f"><span>Username</span><input type="text" id="u-name" maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+      <label class="f"><span>Temporary password (at least 8 characters — they can change it after signing in)</span><input type="text" id="u-pass" maxlength="72" autocomplete="off"></label>
+      <label class="f"><span>Role</span><select id="u-role"><option value="user">User — can run the TVs</option><option value="admin">Admin — can also manage users</option></select></label>
+      <div class="row"><button class="btn go" type="button" id="u-add">Add person</button><span id="u-status" class="muted" role="status"></span></div>
+    </div>
+    <div class="card" id="u-mine"><h2 style="margin-top:0">Change my password</h2>
+      <label class="f"><span>Current password</span><input type="password" id="u-cur" maxlength="72" autocomplete="current-password"></label>
+      <label class="f"><span>New password (at least 8 characters)</span><input type="password" id="u-new" maxlength="72" autocomplete="new-password"></label>
+      <div class="row"><button class="btn" type="button" id="u-change">Change password</button><span id="u-mstatus" class="muted" role="status"></span></div>
+    </div>
+  </section>
+  <section id="t-settings" hidden><div class="card"><h2>Screensaver</h2><p class="muted">The screensaver covers every TV in TV Control within about a minute of its start time.</p><label class="f"><span>Mode</span><span class="row"><label><input type="radio" name="s-mode" value="scheduled"> Scheduled</label><label><input type="radio" name="s-mode" value="on"> On now</label><label><input type="radio" name="s-mode" value="off"> Off</label></span></label><label class="f"><span>Start time</span><input type="time" id="s-start" value="20:00"></label><label class="f"><span>End time</span><input type="time" id="s-end" value="06:00"></label><label class="f"><span>Photo</span><img id="s-preview" alt="" hidden style="max-width:100%;border-radius:8px"><input type="file" id="s-file" accept="image/jpeg,image/png"></label><div class="row"><button class="btn" type="button" id="s-remove">Remove photo</button></div><div style="margin:0 0 14px"><span style="display:block;margin-bottom:5px;color:var(--mute);font-size:15px;font-weight:500">Day off</span><label style="display:flex;align-items:center;gap:8px;font-weight:400"><input type="checkbox" id="s-sundays"> Sundays are always a day off</label><label style="display:flex;align-items:center;gap:8px;font-weight:400;margin-top:8px"><input type="checkbox" id="s-clock"> Show clock</label><div style="margin-top:10px"><span style="display:block;margin-bottom:5px;color:var(--mute);font-size:15px">Holidays</span><span style="display:flex;gap:8px"><input type="date" id="s-holiday"><button class="btn" type="button" id="s-add-holiday">Add</button></span><ul id="s-holidays" style="list-style:none;padding:0;margin:8px 0 0"></ul></div></div><label class="f"><span>Headline</span><input type="text" id="s-headline" maxlength="120" value="Lewis Automotive Group"></label><label class="f"><span>Subtext</span><input type="text" id="s-subtext" maxlength="200"></label><div class="row"><button class="btn go" type="button" id="s-save">Save settings</button><span id="s-status" class="muted" role="status"></span></div></div></section>
 </div>
 
 <div id="pickbar" hidden><b id="p-n"></b><button class="btn go" id="p-screens">Choose screens</button><button class="btn" id="p-reload">Reload</button><button class="link" id="p-clear">Clear</button></div>
@@ -186,15 +207,15 @@ async function call(body){
   try{r=await fetch("/api/control",{method:"POST",headers:{"content-type":"application/json",...(key?{"x-control-token":key}:{})},body:JSON.stringify(body)})}
   catch{throw new Error("No connection. Check the internet and try again.")}
   const out=await r.json().catch(()=>({}));
-  if(r.status===401&&body.do!=="unlock"){signOut();throw new Error("Enter your code again.")}
+  if(r.status===401&&body.do!=="unlock"){signOut();throw new Error("Sign in again.")}
   if(!r.ok)throw new Error(out.error||"Something went wrong. Try again.");
   return out;
 }
 async function act(body,done){D=await call(body);draw();if(done)toast(done)}
 function toast(t){$("toast").textContent=t;$("toast").hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{$("toast").hidden=true},3500)}
 
-function signOut(){remember(null);clearInterval(timer);D=null;picked.clear();document.querySelectorAll("dialog[open]").forEach((d)=>d.close());$("app").hidden=$("pickbar").hidden=true;$("gate").hidden=false;$("pin").value="";$("pin").focus()}
-async function callSaver(path,method,body){let r;try{r=await fetch(path,{method:method,headers:{"content-type":"application/json",...(key?{"x-control-token":key}:{})},body:body?JSON.stringify(body):undefined});}catch{throw new Error("No connection. Check the internet and try again.");}const out=await r.json().catch(()=>({}));if(r.status===401){signOut();throw new Error("Enter your code again.");}if(!r.ok)throw new Error(out.error||"Something went wrong. Try again.");return out;}let sHolidays=[];function drawHolidays(){var ul=$("s-holidays");if(!ul)return;ul.innerHTML="";sHolidays.slice().sort().forEach(function(d){var li=document.createElement("li");li.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0";var sp=document.createElement("span");sp.textContent=d;li.appendChild(sp);var b=document.createElement("button");b.type="button";b.className="btn";b.textContent="Remove";b.onclick=function(){sHolidays=sHolidays.filter(function(x){return x!==d;});drawHolidays();};li.appendChild(b);ul.appendChild(li);});}async function loadSettings(){try{const s=await fetch("/api/screensaver-settings").then((r)=>r.json());if(!s||!s.ok)return;const m=s.mode||"scheduled";const rb=document.querySelector('input[name="s-mode"][value="'+m+'"]');if(rb)rb.checked=true;$("s-start").value=s.start||"20:00";$("s-end").value=s.end||"06:00";$("s-headline").value=s.headline||"";$("s-subtext").value=s.subtext||"";$("s-sundays").checked=s.sundaysOff!==false;$("s-clock").checked=s.showClock!==false;sHolidays=Array.isArray(s.holidays)?s.holidays.slice():[];drawHolidays();const p=$("s-preview");if(s.photoUrl){p.src=s.photoUrl;p.hidden=false;}else{p.hidden=true;}}catch{}}async function saveSettings(){const mode=(document.querySelector('input[name="s-mode"]:checked')||{}).value||"scheduled";$("s-status").textContent="Saving…";try{const f=$("s-file").files[0];if(f){if(!["image/jpeg","image/png"].includes(f.type))throw new Error("Choose a JPEG or PNG photo.");if(f.size>8*1024*1024)throw new Error("Photo must be under 8 MB.");const data=await new Promise((res,rej)=>{const rd=new FileReader();rd.onload=()=>res(rd.result.split(",")[1]);rd.onerror=()=>rej(new Error("Could not read the photo."));rd.readAsDataURL(f);});await callSaver("/api/screensaver-photo","POST",{data:data,contentType:f.type});}await callSaver("/api/screensaver-settings","POST",{mode:mode,start:$("s-start").value,end:$("s-end").value,headline:$("s-headline").value,subtext:$("s-subtext").value,sundaysOff:$("s-sundays").checked,holidays:sHolidays,showClock:$("s-clock").checked});$("s-status").textContent="Saved.";$("s-file").value="";await loadSettings();}catch(e){$("s-status").textContent=e.message||"Something went wrong.";}}async function removePhoto(){$("s-status").textContent="Removing…";try{await callSaver("/api/screensaver-photo","DELETE");$("s-status").textContent="Photo removed.";await loadSettings();}catch(e){$("s-status").textContent=e.message||"Something went wrong.";}}async function open(){
+function signOut(){remember(null);clearInterval(timer);D=null;U=null;picked.clear();document.querySelectorAll("dialog[open]").forEach((d)=>d.close());$("app").hidden=$("pickbar").hidden=true;$("gate").hidden=false;$("pin").value="";$("uname").focus()}
+async function callSaver(path,method,body){let r;try{r=await fetch(path,{method:method,headers:{"content-type":"application/json",...(key?{"x-control-token":key}:{})},body:body?JSON.stringify(body):undefined});}catch{throw new Error("No connection. Check the internet and try again.");}const out=await r.json().catch(()=>({}));if(r.status===401){signOut();throw new Error("Sign in again.");}if(!r.ok)throw new Error(out.error||"Something went wrong. Try again.");return out;}let sHolidays=[];function drawHolidays(){var ul=$("s-holidays");if(!ul)return;ul.innerHTML="";sHolidays.slice().sort().forEach(function(d){var li=document.createElement("li");li.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0";var sp=document.createElement("span");sp.textContent=d;li.appendChild(sp);var b=document.createElement("button");b.type="button";b.className="btn";b.textContent="Remove";b.onclick=function(){sHolidays=sHolidays.filter(function(x){return x!==d;});drawHolidays();};li.appendChild(b);ul.appendChild(li);});}async function loadSettings(){try{const s=await fetch("/api/screensaver-settings").then((r)=>r.json());if(!s||!s.ok)return;const m=s.mode||"scheduled";const rb=document.querySelector('input[name="s-mode"][value="'+m+'"]');if(rb)rb.checked=true;$("s-start").value=s.start||"20:00";$("s-end").value=s.end||"06:00";$("s-headline").value=s.headline||"";$("s-subtext").value=s.subtext||"";$("s-sundays").checked=s.sundaysOff!==false;$("s-clock").checked=s.showClock!==false;sHolidays=Array.isArray(s.holidays)?s.holidays.slice():[];drawHolidays();const p=$("s-preview");if(s.photoUrl){p.src=s.photoUrl;p.hidden=false;}else{p.hidden=true;}}catch{}}async function saveSettings(){const mode=(document.querySelector('input[name="s-mode"]:checked')||{}).value||"scheduled";$("s-status").textContent="Saving…";try{const f=$("s-file").files[0];if(f){if(!["image/jpeg","image/png"].includes(f.type))throw new Error("Choose a JPEG or PNG photo.");if(f.size>8*1024*1024)throw new Error("Photo must be under 8 MB.");const data=await new Promise((res,rej)=>{const rd=new FileReader();rd.onload=()=>res(rd.result.split(",")[1]);rd.onerror=()=>rej(new Error("Could not read the photo."));rd.readAsDataURL(f);});await callSaver("/api/screensaver-photo","POST",{data:data,contentType:f.type});}await callSaver("/api/screensaver-settings","POST",{mode:mode,start:$("s-start").value,end:$("s-end").value,headline:$("s-headline").value,subtext:$("s-subtext").value,sundaysOff:$("s-sundays").checked,holidays:sHolidays,showClock:$("s-clock").checked});$("s-status").textContent="Saved.";$("s-file").value="";await loadSettings();}catch(e){$("s-status").textContent=e.message||"Something went wrong.";}}async function removePhoto(){$("s-status").textContent="Removing…";try{await callSaver("/api/screensaver-photo","DELETE");$("s-status").textContent="Photo removed.";await loadSettings();}catch(e){$("s-status").textContent=e.message||"Something went wrong.";}}async function open(){
   D=await call({do:"state"});
   $("gate").hidden=true;$("app").hidden=false;$("tvurl").textContent=location.host+"/tv";loadSettings();$("s-add-holiday").onclick=function(){var v=$("s-holiday").value;if(!v)return;if(sHolidays.indexOf(v)===-1)sHolidays.push(v);sHolidays.sort();$("s-holiday").value="";drawHolidays();};$("s-save").onclick=saveSettings;$("s-remove").onclick=removePhoto;
   for(const s of ["a-store","n-store"])$(s).innerHTML=D.stores.map((x)=>`<option>${esc(x)}</option>`).join("");
@@ -224,7 +245,9 @@ function draw(){
   if(!D)return;
   for(const id of [...picked])if(!D.tvs.some((t)=>t.id===id))picked.delete(id);
   document.querySelectorAll("nav [data-tab]").forEach((b)=>b.setAttribute("aria-current",b.dataset.tab===tab));
-  $("t-tvs").hidden=tab!=="tvs";$("t-lib").hidden=tab!=="lib";$("t-settings").hidden=tab!=="settings";
+  $("t-tvs").hidden=tab!=="tvs";$("t-lib").hidden=tab!=="lib";$("t-settings").hidden=tab!=="settings";$("t-users").hidden=tab!=="users";
+  $("nav-users").hidden=!(D.me&&D.me.role==="admin");
+  if(tab==="users")drawUsers();
   $("waiting").innerHTML=D.waiting.map((w)=>`<div class="note"><b>${esc(w.code)}</b><span>is waiting to be added${w.model?" · "+esc(w.model):""}</span><button class="btn" data-do="claim" data-code="${esc(w.code)}">Add this TV</button></div>`).join("");
   const list=shown(), all=list.length&&list.every((t)=>picked.has(t.id));
   $("chips").innerHTML=D.tvs.length?["",...D.stores].map((s)=>`<button class="chip" data-store="${esc(s)}" aria-pressed="${s===store}">${s||"All stores"} ${D.tvs.filter((t)=>!s||t.store===s).length}</button>`).join("")+(list.length?`<button class="link" data-do="all">${all?"Select none":"Select all"}</button>`:"")+`<span class="sum">${list.filter(isOn).length} of ${count(list.length,"TV")} online</span>`:"";
@@ -232,6 +255,41 @@ function draw(){
   $("pickbar").hidden=!picked.size||tab!=="tvs";$("p-n").textContent=count(picked.size,"TV")+" selected";
   $("t-lib").innerHTML=`<button class="btn" data-do="new">Add a screen</button>`+["Sales","Service","Other"].map((g)=>{const bs=D.boards.filter((b)=>b.group===g);return bs.length?`<h2 class="sec">${g}</h2><div class="rows">${bs.map((b)=>{const n=D.tvs.filter((t)=>t.screens.some((s)=>s.id===b.id)).length;return `<div class="row"><div class="n"><b>${esc(b.name)}</b><span>${esc(b.sub||b.url)}</span></div><span class="off">${n?"On "+count(n,"TV"):"Not in use"}</span>${b.password?`<button class="btn" data-do="code" data-id="${esc(b.id)}">${b.saved?"Change code":"Save code"}</button>`:""}<a href="${esc(b.url)}" target="_blank" rel="noopener">Open</a>${b.extra?`<button class="link bad" data-do="drop" data-id="${esc(b.id)}">Remove</button>`:""}</div>`}).join("")}</div>`:""}).join("");
 }
+
+/* ---------- users ---------- */
+let U=null;
+async function loadUsers(){try{U=(await call({do:"users"})).users||[]}catch{U=[]}}
+function drawUsers(){
+  if(!U){loadUsers().then(drawUsers);return}
+  const el=$("u-list");if(!el)return;
+  el.innerHTML=U.length?`<div class="rows">${U.map((u)=>`<div class="row"><div class="n"><b>${esc(u.username)}</b><span>${u.role==="admin"?"Admin":"User"}${u.active?"":" · turned off"}</span></div><button class="btn" data-u="reset" data-name="${esc(u.username)}">Reset password</button><button class="btn" data-u="active" data-name="${esc(u.username)}">${u.active?"Turn off":"Turn on"}</button><button class="link bad" data-u="remove" data-name="${esc(u.username)}">Remove</button></div>`).join("")}</div>`:`<p class="muted">No individual accounts yet. Add the first person below — until then, the admin sign-in with the control code is the only way in.</p>`;
+}
+$("t-users").addEventListener("click",async(e)=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.id==="u-add"){
+    $("u-status").textContent="Adding…";
+    try{await call({do:"addUser",username:$("u-name").value,password:$("u-pass").value,role:$("u-role").value});$("u-name").value="";$("u-pass").value="";$("u-status").textContent="Added. Give them their username and temporary password, and tell them to change it under Users after they sign in.";await loadUsers();drawUsers()}
+    catch(x){$("u-status").textContent=x.message}
+    return;
+  }
+  if(b.id==="u-change"){
+    $("u-mstatus").textContent="Changing…";
+    try{await call({do:"changePassword",current:$("u-cur").value,password:$("u-new").value});$("u-cur").value="";$("u-new").value="";$("u-mstatus").textContent="Password changed."}
+    catch(x){$("u-mstatus").textContent=x.message}
+    return;
+  }
+  const name=b.dataset.name, kind=b.dataset.u;if(!name||!kind)return;
+  if(kind==="reset"){
+    const p=prompt("New password for "+name+" (at least 8 characters). Give it to them and tell them to change it after signing in:");
+    if(p===null)return;
+    try{await call({do:"resetPassword",username:name,password:p});toast("Password reset for "+name)}catch(x){toast(x.message)}
+  }else if(kind==="active"){
+    const u=U.find((x)=>x.username===name);if(!u)return;
+    try{await call({do:"setUserActive",username:name,active:!u.active});await loadUsers();drawUsers()}catch(x){toast(x.message)}
+  }else if(kind==="remove"){
+    ask("Remove "+name+"?","They won't be able to sign in to TV Control anymore. You can add them back later.","Remove user",async()=>{await call({do:"removeUser",username:name});await loadUsers();drawUsers();toast(name+" removed")});
+  }
+});
 
 /* ---------- choosing screens ---------- */
 let queue=[], target=[];
@@ -276,7 +334,8 @@ form("f-edit","e-edit",()=>act({do:"rename",ids:[current],name:$("n-name").value
 form("f-new","e-new",()=>act({do:"addBoard",name:$("w-name").value,url:$("w-url").value,dwell:$("w-dwell").value},"Screen added"));
 form("f-code","e-code",()=>act({do:"saveCode",id:current,code:$("c-code").value},"Code saved"));
 form("f-ask","e-ask",()=>askRun());
-$("f-gate").addEventListener("submit",async(e)=>{e.preventDefault();$("e-gate").textContent="";try{remember((await call({do:"unlock",pin:$("pin").value.trim()})).token);await open()}catch(x){$("e-gate").textContent=x.message}});
+$("f-gate").addEventListener("submit",async(e)=>{e.preventDefault();$("e-gate").textContent="";try{remember((await call({do:"unlock",username:$("uname").value.trim(),password:$("pin").value})).token);await open()}catch(x){$("e-gate").textContent=x.message}});
+$("b-forgot").addEventListener("click",()=>{$("forgot").hidden=!$("forgot").hidden});
 
 document.addEventListener("click",(e)=>{
   const b=e.target.closest("button");if(!b)return;const d=b.dataset;
