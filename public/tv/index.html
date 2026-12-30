@@ -262,10 +262,14 @@ img.scr,video.scr{object-fit:contain}
     setTimeout(go, t - new Date());
     })();
 
+  // Heartbeat for TV Control's offline bell: one tiny ping a minute, day and night,
+  // separate from the full check-in (5 min by day, 30 min at night).
+  function beat() { send('POST', '/api/tv/beat', { id: id }, function () {}); }
+
   // Start with the last known screens right away, then check for changes
   try { var last = JSON.parse(load('lewis-tv-last') || 'null'); if (last && last.added) take(last, true); } catch (e) {}
   if (added === null) panel('Starting', '', '');
-  checkIn();
+  checkIn(); beat(); setInterval(beat, 60000);
   setTimeout(poll, 5000); checkSaver(); setInterval(checkSaver, 60000); var saverClockOn=true;function saverClock(){var el=$('saver-clock');if(el&&saverClockOn)el.textContent=new Date().toLocaleTimeString('en-US',{timeZone:'America/Chicago',hour:'numeric',minute:'2-digit'});}function showSaver(s){var o=$('saver');if(!o)return;var head=$('saver-headline');head.textContent=s.headline||'';head.style.display=s.headline?'':'none';var sub=$('saver-subtext');sub.textContent=s.subtext||'';sub.style.display=s.subtext?'':'none';$('saver-bg').style.backgroundImage=s.photoUrl?('url("'+s.photoUrl+'")'):'none';o.className='on';saverClockOn=s.showClock!==false;var clk=$('saver-clock');if(clk)clk.style.display=saverClockOn?'':'none';if(saverClockOn)saverClock();}function hideSaver(){var o=$('saver');if(o)o.className='';}var saverClockTimer=null;function checkSaver(){fetch('/api/screensaver-settings').then(function(r){return r.json();}).then(function(d){if(d&&d.active){showSaver(d);if(!saverClockTimer)saverClockTimer=setInterval(saverClock,60000);}else{hideSaver();if(saverClockTimer){clearInterval(saverClockTimer);saverClockTimer=null;}}}).catch(function(){});}
 })();
 </script>
