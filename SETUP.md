@@ -10,7 +10,7 @@ The existing master page at lewis-tv-boards.netlify.app does not change. This ad
 
 | Name | Value |
 | --- | --- |
-| `TV_CONTROL_PIN` | The code you type to open `/control`. 6 to 12 digits. Changing it signs everyone out. |
+| `TV_CONTROL_PIN` | The bootstrap / recovery admin sign-in for `/control`: username `admin`, password = this code (6 to 12 digits). Once signed in with it, add individual accounts under **Users** — each person then signs in with their own username and password, and admins can reset passwords, turn accounts off, or remove them there. Individual passwords are stored hashed in Netlify Blobs (store `lewis-tv-users`), never in plain text. |
 | `TV_CONTROL_SECRET` | Any long random text, at least 24 characters. Nobody types this. Set it once and leave it: changing it changes the codes shown on TVs waiting to be added. |
 | `TV_BOARD_KEY` | The key the boards already use at the end of their links (`?key=`). |
 
