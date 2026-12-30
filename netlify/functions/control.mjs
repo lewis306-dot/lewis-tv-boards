@@ -36,14 +36,14 @@ async function refusesFrames(url) {
 }
 
 async function state(store, me) {
-  const [tvs, seen, pending, lib] = await Promise.all([readAll(store, "tv/"), readAll(store, "seen/"), readAll(store, "pending/"), library(store)]);
-  const last = Object.fromEntries(seen), now = Date.now();
+  const [tvs, seen, pending, lib, beats] = await Promise.all([readAll(store, "tv/"), readAll(store, "seen/"), readAll(store, "pending/"), library(store), readAll(store, "beat/")]);
+  const last = Object.fromEntries(seen), beatAt = Object.fromEntries(beats.map(([k, v]) => [k, (v && v.at) || 0])), now = Date.now();
   const stale = pending.filter(([, p]) => now - p.at > 2 * 86400000);
   await Promise.all(stale.map(([k]) => store.delete("pending/" + k)));
   return {
     now, stores: STORES, me: me || null,
     boards: lib.boards.map((b) => ({ id: b.id, name: b.name, sub: b.sub || "", group: b.group, url: b.url, dwell: b.dwell, password: !!b.password, extra: lib.extra.includes(b), saved: !!lib.codes[b.id] })),
-    tvs: tvs.map(([id, t]) => ({ id, name: t.name, store: t.store, screens: t.screens, seen: last[id] || null })),
+    tvs: tvs.map(([id, t]) => ({ id, name: t.name, store: t.store, screens: t.screens, seen: last[id] || null, beat: beatAt[id] || 0 })),
     waiting: pending.filter(([, p]) => now - p.at < 15 * 60000).map(([code, p]) => ({ code, at: p.at, model: p.model, app: p.app }))
   };
 }
