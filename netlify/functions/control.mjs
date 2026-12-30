@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { STORES, bumpRev, clean, fleet, json, library, same, validId } from "../lib/fleet.mjs";
-import { LIMITS, allowed, configured, pin, startTry, token } from "../lib/access.mjs";
+import { STORES, bumpRev, clean, fleet, json, library, validId } from "../lib/fleet.mjs";
+import { LIMITS, authenticate, configured, issueToken, session, startTry } from "../lib/access.mjs";
+import { createUser, findUser, listUsers, normUser, removeUser, setUserActive, setUserPassword, verifyPassword } from "../lib/users.mjs";
 
 const readAll = async (store, prefix) => {
   const { blobs } = await store.list({ prefix });
@@ -34,13 +35,13 @@ async function refusesFrames(url) {
   } catch { return false; }
 }
 
-async function state(store) {
+async function state(store, me) {
   const [tvs, seen, pending, lib] = await Promise.all([readAll(store, "tv/"), readAll(store, "seen/"), readAll(store, "pending/"), library(store)]);
   const last = Object.fromEntries(seen), now = Date.now();
   const stale = pending.filter(([, p]) => now - p.at > 2 * 86400000);
   await Promise.all(stale.map(([k]) => store.delete("pending/" + k)));
   return {
-    now, stores: STORES,
+    now, stores: STORES, me: me || null,
     boards: lib.boards.map((b) => ({ id: b.id, name: b.name, sub: b.sub || "", group: b.group, url: b.url, dwell: b.dwell, password: !!b.password, extra: lib.extra.includes(b), saved: !!lib.codes[b.id] })),
     tvs: tvs.map(([id, t]) => ({ id, name: t.name, store: t.store, screens: t.screens, seen: last[id] || null })),
     waiting: pending.filter(([, p]) => now - p.at < 15 * 60000).map(([code, p]) => ({ code, at: p.at, model: p.model, app: p.app }))
@@ -53,16 +54,46 @@ export default async (req, context) => {
   try { b = (await req.json()) || {}; } catch {}
 
   if (b.do === "unlock") {
-    if (!configured()) return oops("No code is set up yet. Add TV_CONTROL_PIN and TV_CONTROL_SECRET in Netlify and redeploy.", 503);
-    const typed = String(b.pin || "");
-    if (!/^\d{6,12}$/.test(typed)) return oops("Enter your full code.");
+    if (!configured()) return oops("Sign-in is not set up yet. Add TV_CONTROL_SECRET in Netlify and redeploy.", 503);
+    const username = String(b.username || "").trim(), password = String(b.password ?? b.pin ?? "");
+    if (!username || !password) return oops("Enter your username and password.");
     const t = await startTry(context?.ip);
     if (t.blocked) return oops(t.blocked === "day" ? "Too many wrong tries today. Try again tomorrow." : `Too many wrong tries. Wait ${LIMITS.minutes} minutes.`, 429);
-    if (!same(typed, pin())) return oops("That code didn't work.", 401);
+    const who = await authenticate(username, password);
+    if (!who) return oops("That username or password didn't work.", 401);
     await t.clear();
-    return json({ token: token() });
+    return json({ token: issueToken(who.username, who.role), me: who });
   }
-  if (!allowed(req)) return oops("Enter your code.", 401);
+  const me = session(req);
+  if (!me) return oops("Sign in first.", 401);
+  const isAdmin = me.role === "admin";
+
+  // ---- individual accounts ----
+  if (b.do === "users" || b.do === "addUser" || b.do === "resetPassword" || b.do === "setUserActive" || b.do === "removeUser") {
+    if (!isAdmin) return oops("Only an admin can manage users.", 403);
+    try {
+      if (b.do === "users") return json({ users: await listUsers(), me });
+      if (b.do === "addUser") return json({ users: [await createUser(b.username, b.password, b.role)], me });
+      if (b.do === "resetPassword") { await setUserPassword(b.username, b.password); return json({ ok: true, me }); }
+      if (b.do === "setUserActive") {
+        if (normUser(b.username) === me.username && !b.active) return oops("You can't turn off your own account.");
+        await setUserActive(b.username, b.active); return json({ ok: true, me });
+      }
+      if (b.do === "removeUser") {
+        if (normUser(b.username) === me.username) return oops("You can't remove your own account.");
+        await removeUser(b.username); return json({ ok: true, me });
+      }
+    } catch (e) { return oops(e.message || "Something went wrong."); }
+  }
+  if (b.do === "changePassword") {
+    if (me.via === "code" || me.username === "admin") return oops("You're signed in with the control code, which is changed in Netlify, not here.");
+    try {
+      const rec = await findUser(me.username);
+      if (!rec || !(await verifyPassword(b.current, rec))) return oops("Your current password didn't match.", 401);
+      await setUserPassword(me.username, b.password);
+      return json({ ok: true, me });
+    } catch (e) { return oops(e.message || "Something went wrong."); }
+  }
 
   const store = fleet();
   const lib = () => library(store);
@@ -78,7 +109,7 @@ export default async (req, context) => {
   };
 
   switch (b.do) {
-    case "state": return json(await state(store));
+    case "state": return json(await state(store, me));
 
     case "add": {
       const code = clean(b.code, 8).toUpperCase(), name = clean(b.name, 40);
@@ -137,6 +168,6 @@ export default async (req, context) => {
     default: return oops("Unknown request.");
   }
   await bumpRev(store);
-  return json(await state(store));
+  return json(await state(store, me));
 };
 export const config = { path: "/api/control", method: "POST" };
