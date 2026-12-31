@@ -292,7 +292,7 @@ function draw(){
   $("chips").innerHTML=D.tvs.length?["",...D.stores].map((s)=>`<button class="chip" data-store="${esc(s)}" aria-pressed="${s===store}">${s||"All stores"} ${D.tvs.filter((t)=>!s||t.store===s).length}</button>`).join("")+(list.length?`<button class="link" data-do="all">${all?"Select none":"Select all"}</button>`:"")+`<span class="sum">${list.filter(isOn).length} of ${count(list.length,"TV")} online</span>`:"";
   $("list").innerHTML=list.length?`<div class="tvs">${list.map(card).join("")}</div>`:`<div class="empty"><h2>${D.tvs.length?"No TVs at this store yet":"No TVs yet"}</h2>Open the TV page on a TV once, then run it from here.<br><button class="btn go" data-do="add">Add a TV</button></div>`;
   $("pickbar").hidden=!picked.size||tab!=="tvs";$("p-n").textContent=count(picked.size,"TV")+" selected";
-  $("t-lib").innerHTML=`<button class="btn" data-do="new">Add a screen</button>`+["Sales","Service","Other"].map((g)=>{const bs=D.boards.filter((b)=>b.group===g);return bs.length?`<h2 class="sec">${g}</h2><div class="rows">${bs.map((b)=>{const n=D.tvs.filter((t)=>t.screens.some((s)=>s.id===b.id)).length;return `<div class="row"><div class="n"><b>${esc(b.name)}</b><span>${esc(b.sub||b.url)}</span></div><span class="off">${n?"On "+count(n,"TV"):"Not in use"}</span>${b.password?`<button class="btn" data-do="code" data-id="${esc(b.id)}">${b.saved?"Change code":"Save code"}</button>`:""}<a href="${esc(b.url)}" target="_blank" rel="noopener">Open</a>${b.extra?`<button class="link bad" data-do="drop" data-id="${esc(b.id)}">Remove</button>`:""}</div>`}).join("")}</div>`:""}).join("");
+  $("t-lib").innerHTML=`<button class="btn" data-do="new">Add a screen</button>`+["Sales","Service","Other"].map((g)=>{const bs=D.boards.filter((b)=>b.group===g);return bs.length?`<h2 class="sec">${g}</h2><div class="rows">${bs.map((b)=>{const n=D.tvs.filter((t)=>t.screens.some((s)=>s.id===b.id)).length;return `<div class="row"><div class="n"><b>${esc(b.name)}</b><span>${esc(b.sub||b.url)}</span></div><span class="off">${n?"On "+count(n,"TV"):"Not in use"}</span>${b.password?`<button class="btn" data-do="code" data-id="${esc(b.id)}">${b.saved?"Change code":"Save code"}</button>`:""}<button class="link" data-do="open" data-id="${esc(b.id)}">Open</button>${b.extra?`<button class="link bad" data-do="drop" data-id="${esc(b.id)}">Remove</button>`:""}</div>`}).join("")}</div>`:""}).join("");
 }
 
 /* ---------- users ---------- */
@@ -393,6 +393,7 @@ document.addEventListener("click",(e)=>{
   else if(d.do==="new"){["w-name","w-url"].forEach((i)=>$(i).value="");$("w-dwell").value=30;$("e-new").textContent="";$("d-new").showModal()}
   else if(d.do==="drop"){const x=board(d.id);ask(`Remove ${x.name}?`,"It comes off every TV that shows it.","Remove screen",()=>act({do:"removeBoard",id:d.id},"Screen removed"))}
   else if(d.do==="code"){current=d.id;$("c-title").textContent="Code for "+board(d.id).name;$("c-code").value="";$("e-code").textContent="";$("d-code").showModal()}
+  else if(d.do==="open"){const w=window.open("","_blank");call({do:"open",id:d.id}).then((r)=>{if(w){w.location=r.url}else{location.href=r.url}}).catch((x)=>{if(w)w.close();toast(x.message)})}
   else if(b.id==="b-lock")signOut();
   else if(b.id==="p-screens")choose([...picked]);
   else if(b.id==="p-clear"){picked.clear();draw()}
