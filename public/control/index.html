@@ -272,7 +272,7 @@ function card(t){
     <div class="top"><input type="checkbox" data-pick="${esc(t.id)}" aria-label="Select ${esc(t.name)}"${picked.has(t.id)?" checked":""}><div><h2>${esc(t.name)}</h2><span class="st">${esc(t.store)}${s?s.app?" · TV app":" · web browser":""}</span></div></div>
     <div class="live${on?"":" off"}"><span class="dot${on?" on":""}"></span><span>${on?(s.showing?"Showing "+esc(s.showing):"Online"):s?"Offline since "+when(s.at):"Not seen yet"}</span></div>
     ${warn.map((w)=>`<p class="warn">${w}</p>`).join("")}
-    <ol>${t.screens.map((x)=>board(x.id)?`<li>${esc(board(x.id).name)}<i>${t.screens.length>1?x.dwell+" sec":"always on"}</i></li>` : "").join("")||"<li>No screens picked yet</li>"}</ol>
+    <ol>${t.screens.map((x)=>board(x.id)?`<li>${esc(board(x.id).name)}<i>${t.screens.length>1?x.dwell+" sec":"always on"}</i></li>` :"").join("")||"<li>No screens picked yet</li>"}</ol>
     <div class="acts"><button class="btn" data-do="screens" data-id="${esc(t.id)}">Choose screens</button><button class="link" data-do="identify" data-id="${esc(t.id)}">Find</button><button class="link" data-do="rename" data-id="${esc(t.id)}">Edit</button></div>
   </article>`;
 }
@@ -289,10 +289,10 @@ function draw(){
   if(tab==="users")drawUsers();
   $("waiting").innerHTML=D.waiting.map((w)=>`<div class="note"><b>${esc(w.code)}</b><span>is waiting to be added${w.model?" · "+esc(w.model):""}</span><button class="btn" data-do="claim" data-code="${esc(w.code)}">Add this TV</button></div>`).join("");
   const list=shown(), all=list.length&&list.every((t)=>picked.has(t.id));
-  $("chips").innerHTML=D.tvs.length?["",...D.stores].map((s)=>`<button class="chip" data-store="${esc(s)}" aria-pressed="${s===store}">${s||"All stores"} ${D.tvs.filter((t)=>!s||t.store===s).length}</button>`).join("")+(list.length?`<button class="link" data-do="all">${all?"Select none":"Select all"}</button>` : "")+`<span class="sum">${list.filter(isOn).length} of ${count(list.length,"TV")} online</span>` : "";
+  $("chips").innerHTML=D.tvs.length?["",...D.stores].map((s)=>`<button class="chip" data-store="${esc(s)}" aria-pressed="${s===store}">${s||"All stores"} ${D.tvs.filter((t)=>!s||t.store===s).length}</button>`).join("")+(list.length?`<button class="link" data-do="all">${all?"Select none":"Select all"}</button>` :"")+`<span class="sum">${list.filter(isOn).length} of ${count(list.length,"TV")} online</span>` :"";
   $("list").innerHTML=list.length?`<div class="tvs">${list.map(card).join("")}</div>`:`<div class="empty"><h2>${D.tvs.length?"No TVs at this store yet":"No TVs yet"}</h2>Open the TV page on a TV once, then run it from here.<br><button class="btn go" data-do="add">Add a TV</button></div>`;
   $("pickbar").hidden=!picked.size||tab!=="tvs";$("p-n").textContent=count(picked.size,"TV")+" selected";
-  $("t-lib").innerHTML=`<button class="btn" data-do="new">Add a screen</button>`+["Sales","Service","Other"].map((g)=>{const bs=D.boards.filter((b)=>b.group===g);return bs.length?`<h2 class="sec">${g}</h2><div class="rows">${bs.map((b)=>{const n=D.tvs.filter((t)=>t.screens.some((s)=>s.id===b.id)).length;return `<div class="row"><div class="n"><b>${esc(b.name)}</b><span>${esc(b.sub||b.url)}</span></div><span class="off">${n?"On "+count(n,"TV"):"Not in use"}</span>${b.password?`<button class="btn" data-do="code" data-id="${esc(b.id)}">${b.saved?"Change code":"Save code"}</button>` : ""}<a class="link" href="/api/open?id=${esc(b.id)}" target="_blank" rel="noopener">Open</a>${b.extra?`<button class="link bad" data-do="drop" data-id="${esc(b.id)}">Remove</button>` : ""}</div>`}).join("")}</div>` : ""}).join("");
+  $("t-lib").innerHTML=`<button class="btn" data-do="new">Add a screen</button>`+["Sales","Service","Other"].map((g)=>{const bs=D.boards.filter((b)=>b.group===g);return bs.length?`<h2 class="sec">${g}</h2><div class="rows">${bs.map((b)=>{const n=D.tvs.filter((t)=>t.screens.some((s)=>s.id===b.id)).length;return `<div class="row"><div class="n"><b>${esc(b.name)}</b><span>${esc(b.sub||b.url)}</span></div><span class="off">${n?"On "+count(n,"TV"):"Not in use"}</span>${b.password?`<button class="btn" data-do="code" data-id="${esc(b.id)}">${b.saved?"Change code":"Save code"}</button>` :""}<a class="link" href="/api/open?id=${esc(b.id)}" target="_blank" rel="noopener">Open</a>${b.extra?`<button class="link bad" data-do="drop" data-id="${esc(b.id)}">Remove</button>` :""}</div>`}).join("")}</div>` :""}).join("");
 }
 
 /* ---------- users ---------- */
@@ -345,7 +345,7 @@ function choose(ids){
 function drawQueue(){
   $("s-on").innerHTML="<h3>Plays in this order</h3>"+(queue.map((s,i)=>`<div class="q"><div class="t">${esc(board(s.id).name)}</div><input type="number" min="10" max="3600" value="${s.dwell}" data-sec="${i}" aria-label="Seconds for ${esc(board(s.id).name)}"${queue.length<2?" disabled":""}><span class="u">sec</span><button type="button" class="ic" data-mv="${i},-1" aria-label="Move up"${i?"":" disabled"}>${ICON.up}</button><button type="button" class="ic" data-mv="${i},1" aria-label="Move down"${i<queue.length-1?"":" disabled"}>${ICON.down}</button><button type="button" class="ic" data-out="${i}" aria-label="Take off">${ICON.x}</button></div>`).join("")||'<div class="q off">Nothing yet. Add screens below.</div>');
   const rest=D.boards.filter((b)=>!queue.some((s)=>s.id===b.id));
-  $("s-all").innerHTML=["Sales","Service","Other"].map((g)=>{const bs=rest.filter((b)=>b.group===g);return bs.length?`<h3>${g}</h3>`+bs.map((b)=>`<div class="q a"><div class="t">${esc(b.name)}<span>${esc(b.sub||b.url)}</span></div><button type="button" class="ic" data-in="${esc(b.id)}" aria-label="Add ${esc(b.name)}">${ICON.add}</button></div>`).join("") : ""}).join("");
+  $("s-all").innerHTML=["Sales","Service","Other"].map((g)=>{const bs=rest.filter((b)=>b.group===g);return bs.length?`<h3>${g}</h3>`+bs.map((b)=>`<div class="q a"><div class="t">${esc(b.name)}<span>${esc(b.sub||b.url)}</span></div><button type="button" class="ic" data-in="${esc(b.id)}" aria-label="Add ${esc(b.name)}">${ICON.add}</button></div>`).join(""):""}).join("");
 }
 $("f-screens").addEventListener("click",(e)=>{
   const b=e.target.closest("button");if(!b)return;const d=b.dataset;
@@ -374,7 +374,7 @@ form("f-new","e-new",()=>act({do:"addBoard",name:$("w-name").value,url:$("w-url"
 form("f-code","e-code",()=>act({do:"saveCode",id:current,code:$("c-code").value},"Code saved"));
 form("f-ask","e-ask",()=>askRun());
 $("f-gate").addEventListener("submit",async(e)=>{e.preventDefault();$("e-gate").textContent="";try{remember((await call({do:"unlock",username:$("uname").value.trim(),password:$("pin").value})).token);await open()}catch(x){$("e-gate").textContent=x.message}});
-$("b-forgot").addEventListener("click",()=>{$("forgot").hidden=! $("forgot").hidden});
+$("b-forgot").addEventListener("click",()=>{$("forgot").hidden=!$("forgot").hidden});
 
 $("b-bell").addEventListener("click",()=>{const p=$("bell-panel");p.hidden=!p.hidden;$("b-bell").setAttribute("aria-expanded",String(!p.hidden));drawBell()});
 $("bell-panel").addEventListener("click",(e)=>{const r=e.target.closest("[data-bell]");if(r)gotoTV(r.dataset.bell)});
