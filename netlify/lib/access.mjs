@@ -27,7 +27,11 @@ export const legacyToken = () => pin() ? createHmac("sha256", secret()).update("
 
 export function session(req) {
   if (!configured()) return null;
-  const t = String(req.headers.get("x-control-token") || "");
+  let t = String(req.headers.get("x-control-token") || "");
+  if (!t) {
+    const m = /(?:^|;\s*)tvcontrol=([^;]*)/.exec(req.headers.get("cookie") || "");
+    if (m) { try { t = decodeURIComponent(m[1]); } catch { t = ""; } }
+  }
   if (!t) return null;
   if (pin() && same(t, legacyToken())) return { username: "admin", role: "admin", via: "code" };
   const [payload, sig] = t.split(".");
