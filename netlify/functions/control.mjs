@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { STORES, bumpRev, clean, fleet, json, library, validId } from "../lib/fleet.mjs";
+import { STORES, boardLink, bumpRev, clean, fleet, json, library, validId } from "../lib/fleet.mjs";
 import { LIMITS, authenticate, configured, issueToken, session, startTry } from "../lib/access.mjs";
 import { createUser, findUser, listUsers, normUser, removeUser, setUserActive, setUserPassword, verifyPassword } from "../lib/users.mjs";
 
@@ -110,6 +110,15 @@ export default async (req, context) => {
 
   switch (b.do) {
     case "state": return json(await state(store, me));
+
+    case "open": {
+      // The control page's Open button: hand back the address a TV would open
+      // (board key / saved code added here on the server), never the raw URL.
+      const { codes, boards } = await lib();
+      const x = boards.find((y) => y.id === b.id);
+      if (!x) return oops("That screen is gone.", 404);
+      return json({ url: boardLink(x, codes) });
+    }
 
     case "add": {
       const code = clean(b.code, 8).toUpperCase(), name = clean(b.name, 40);
