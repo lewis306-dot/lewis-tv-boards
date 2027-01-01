@@ -11,6 +11,8 @@ const readAll = async (store, prefix) => {
 const oops = (m, s = 400) => json({ error: m }, s);
 const pickStore = (s) => (STORES.includes(s) ? s : STORES[0]);
 const seconds = (n, d) => Math.min(3600, Math.max(10, Math.round(Number(n)) || d));
+const cookieFor = (token) => `tvcontrol=${encodeURIComponent(token)}; Path=/; Max-Age=${30 * 86400}; HttpOnly; Secure; SameSite=Lax`;
+const cookieGone = "tvcontrol=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax";
 
 function screensFrom(list, boards) {
   return (Array.isArray(list) ? list : []).slice(0, 25).flatMap((s) => {
@@ -63,11 +65,14 @@ export default async (req, context) => {
     const who = await authenticate(username, password);
     if (!who) return oops("That username or password didn't work.", 401);
     await t.clear();
-    return json({ token: issueToken(who.username, who.role), me: who });
+    const token = issueToken(who.username, who.role);
+    return json({ token, me: who }, 200, { "set-cookie": cookieFor(token) });
   }
+  if (b.do === "signout") return json({ ok: true }, 200, { "set-cookie": cookieGone });
   const me = session(req);
   if (!me) return oops("Sign in first.", 401);
   const isAdmin = me.role === "admin";
+  if (b.do === "sessionCookie") return json({ ok: true, me }, 200, { "set-cookie": cookieFor(issueToken(me.username, me.role)) });
 
   // ---- individual accounts ----
   if (b.do === "users" || b.do === "addUser" || b.do === "resetPassword" || b.do === "setUserActive" || b.do === "removeUser") {
@@ -119,22 +124,6 @@ export default async (req, context) => {
       const x = boards.find((y) => y.id === b.id);
       if (!x) return oops("That screen is gone.", 404);
       return json({ url: boardLink(x, codes) });
-    }
-
-    case "openArchive": {
-      // Previous Months: the same keyed address as Open, plus ?month=YYYY-MM so the
-      // board serves its stored final snapshot for that month instead of the live feed.
-      const month = String(b.month || "");
-      if (!/^\d{4}-\d{2}$/.test(month)) return oops("Bad month.", 400);
-      const { codes, boards } = await lib();
-      const x = boards.find((y) => y.id === b.id);
-      if (!x) return oops("That screen is gone.", 404);
-      if (!x.archive) return oops("That screen doesn't have a previous-months viewer yet.", 400);
-      const entry = await store.get("archive/" + month, { type: "json" });
-      if (!entry || !(entry.boards || []).some((y) => y.id === x.id)) return oops("No snapshot of that screen was captured for that month.", 404);
-      const u = new URL(boardLink(x, codes));
-      u.searchParams.set("month", month);
-      return json({ url: u.href });
     }
 
     case "add": {
